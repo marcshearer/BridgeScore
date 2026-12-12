@@ -306,7 +306,7 @@ struct ScorecardListView: View, DropDelegate {
                        BannerOption(text: "Players", menu: true,  action: { destination = .playerSetup }),
                        BannerOption(text: "Locations", menu: true, action: { destination = .locationSetup }),
                        BannerOption(text: "Import BBO Names", menu: true, action: { ImportBBO.importNames() }),
-                       BannerOption(text: "Backup", menu: true, action: { MessageBox.shared.show("Backing up", cancelText: "Cancel", okText: "Continue", okAction: {Backup.shared.backup() ; MessageBox.shared.hide()})})]
+                       BannerOption(text: "Backup", menu: true, action: { MessageBox.shared.show("Backup Database", cancelText: "Cancel", okText: "Continue", okAction: { MessageBox.shared.set(text: "Backing up...") ; Task { await backup() ; MessageBox.shared.hide() }})})]
         if Utility.isSimulator || MyApp.target == .iOS || debug {
             menuOptions.append(
                 BannerOption(text: "Restore", menu: true, action: {
@@ -315,6 +315,11 @@ struct ScorecardListView: View, DropDelegate {
         menuOptions.append(contentsOf:
                             [BannerOption(text: "About \(appName)", menu: true, action: { MessageBox.shared.show("A Bridge scoring app from\nShearer Online Ltd", showIcon: true, showVersion: true) })])
         return menuOptions
+    }
+    
+    private func backup() async {
+        try? await Task.sleep(for: .milliseconds(50))
+        Backup.shared.backup()
     }
     
     // MARK: - Drop delegates
