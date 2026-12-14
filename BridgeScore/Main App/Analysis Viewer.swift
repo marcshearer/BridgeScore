@@ -94,6 +94,7 @@ struct AnalysisViewer: View {
     @Binding var dismissView: Bool
     @State var editBidding: Bool = false
     var canEditBidding: Binding<Bool> { Binding { traveller.rankingNumber == handTraveller.rankingNumber } set: { (_) in } }
+    @State var analyseDD: Bool = false
     @StateObject var bids = Auction()
     
     init(board: BoardViewModel, traveller: TravellerViewModel, sitting: Seat, frame: CGRect, initialYOffset: CGFloat, dismissView: Binding<Bool>) {
@@ -124,7 +125,7 @@ struct AnalysisViewer: View {
                                 HStack(spacing: 0) {
                                     Spacer().frame(width: 8)
                                     let handWidth = bodyGeometry.size.height * 0.8
-                                    HandViewer(board: $board, traveller: $handTraveller, bids: bids, sitting: $sitting, rotated: $rotated, bidAnnounce: $bidAnnounce, stopEdit: $stopEdit, editBidding: $editBidding, canEditBidding: canEditBidding)
+                                    HandViewer(board: $board, traveller: $handTraveller, bids: bids, sitting: $sitting, rotated: $rotated, bidAnnounce: $bidAnnounce, stopEdit: $stopEdit, editBidding: $editBidding, canEditBidding: canEditBidding, analyseDD: $analyseDD)
                                         .cornerRadius(analysisCornerSize)
                                         .ignoresSafeArea(.keyboard)
                                         .frame(width: handWidth)
@@ -134,7 +135,7 @@ struct AnalysisViewer: View {
                                             AnalysisWrapper(label: "Summary", height: 88, teamsHeight: 149, stopEdit: $stopEdit) {
                                                 AnalysisSummary(board: $board, traveller: $traveller, sitting: $sitting, analysisData: analysisData)
                                             }
-                                                // Grow up to size for 5 entries with no scroll
+                                            // Grow up to size for 5 entries with no scroll
                                             let height = 130 + min(50, max(0, (frame.height - 794) / 3))
                                             AnalysisWrapper(label: "Tricks Made", height: height, stopEdit: $stopEdit) {
                                                 AnalysisCombinationTricks(board: $board, traveller: $traveller, sitting: $sitting, analysisData: analysisData)
@@ -155,11 +156,13 @@ struct AnalysisViewer: View {
                                             bids.set(from: traveller.playData, sitting: sitting, dealer: board.dealer)
                                             bids.set(inEditMode: false)
                                         }) {
-                                            let bodyFrame = bodyGeometry.frame(in: .global)
-                                            let analysisFrame = analysisGeometry.frame(in: .global)
-                                            let frame = CGRect(x: analysisFrame.minX, y: bodyFrame.minY, width: analysisFrame.width - 8, height: analysisFrame.height)
-                                            let bannerFrame = CGRect(x: bodyFrame.minX, y: bodyFrame.minY - 88, width: bodyFrame.width, height: 80)
-                                            ShowEditBidding(bids: bids, board: $board, traveller: $traveller, sitting: $sitting, dealer: board.dealer, boardNumber: $board.boardNumber, bidAnnounce: $bidAnnounce, frame: frame, bannerFrame: bannerFrame)
+                                            ShowEditBidding(bids: bids, board: $board, traveller: $traveller, sitting: $sitting, dealer: board.dealer, boardNumber: $board.boardNumber, bidAnnounce: $bidAnnounce, frames: getFrames(bodyGeometry: bodyGeometry, analysisGeometry: analysisGeometry))
+                                                .edgesIgnoringSafeArea(.all)
+                                                .focusable(false)
+                                                .presentationBackground(.clear)
+                                        }
+                                        .fullScreenCover(isPresented: $analyseDD, onDismiss: {}) {
+                                            ShowDDAnalysis(frames: getFrames(bodyGeometry: bodyGeometry, analysisGeometry: analysisGeometry))
                                                 .edgesIgnoringSafeArea(.all)
                                                 .focusable(false)
                                                 .presentationBackground(.clear)
@@ -211,13 +214,20 @@ struct AnalysisViewer: View {
         .statusBar(hidden: true)
     }
     
+    func getFrames(bodyGeometry: GeometryProxy, analysisGeometry: GeometryProxy) -> (CGRect, CGRect) {
+        let bodyFrame = bodyGeometry.frame(in: .global)
+        let analysisFrame = analysisGeometry.frame(in: .global)
+        let frame = CGRect(x: analysisFrame.minX, y: bodyFrame.minY, width: analysisFrame.width - 8, height: analysisFrame.height)
+        let bannerFrame = CGRect(x: bodyFrame.minX, y: bodyFrame.minY - 88, width: bodyFrame.width, height: 80)
+        return (frame, bannerFrame)
+    }
+    
     fileprivate enum FocusField {
         case comment
         case responsible
     }
     
     struct ShowEditBidding : View {
-        @Environment(\.dismiss) var dismiss
         @ObservedObject var bids: Auction
         @Binding var board: BoardViewModel
         @Binding var traveller: TravellerViewModel
@@ -226,38 +236,65 @@ struct AnalysisViewer: View {
         @Binding var boardNumber: Int
         @Binding var bidAnnounce: String
         @State private var isVisible = false
-        var frame: CGRect
-        var bannerFrame: CGRect
+        var frames: (frame: CGRect, bannerFrame: CGRect)
+        
+        var body: some View {
+            AnalysisRightHandView(isVisible: $isVisible, frame: frames.frame, bannerFrame: frames.bannerFrame) {
+                BiddingEditorView(bids: bids, traveller: $traveller, sitting: $sitting, dealer: dealer, boardNumber: $boardNumber, bidAnnounce: $bidAnnounce, cancelEdit: { update in
+                    isVisible = false
+                    if update {
+                        bids.set(inEditMode: false)
+                        traveller.playData = bids.playData
+                    } else {
+                        bids.set(from: traveller.playData, sitting: sitting, dealer: board.dealer)
+                        bids.set(inEditMode: false)
+                    }
+                })
+            }
+        }
+    }
+    
+    struct ShowDDAnalysis : View {
+        @State private var isVisible = false
+        var frames: (frame: CGRect, bannerFrame: CGRect)
+        
+        var body: some View {
+            AnalysisRightHandView(isVisible: $isVisible, frame: frames.frame, bannerFrame: frames.bannerFrame) {
+                GeometryReader { geometry in
+                    ZStack {
+                        Color.black.opacity(0.65)
+                            .focusable(false)
+                        DDAnalysisView() {
+                            isVisible = false
+                        }
+                    }
+                }
+            }
+        }
+    }
+    
+    struct AnalysisRightHandView<Content> : View where Content : View {
+        @Environment(\.dismiss) var dismiss
+        @Binding var isVisible: Bool
+        @State private var isAnimatedVisible: Bool = false
+        @State var frame: CGRect
+        @State var bannerFrame: CGRect
+        var content: ()->(Content)
         
         var body: some View {
             ZStack {
-                if isVisible {
+                if isAnimatedVisible {
                     Color.clear.opacity(0)
                     HStack {
                         GeometryReader { geometry in
                             HStack {
                                 VStack(spacing: 0) {
-                                    BiddingEditorView(bids: bids, traveller: $traveller, sitting: $sitting, dealer: dealer, boardNumber: $boardNumber, bidAnnounce: $bidAnnounce, cancelEdit: { update in
-                                        if update {
-                                            bids.set(inEditMode: false)
-                                            traveller.playData = bids.playData
-                                        } else {
-                                            bids.set(from: traveller.playData, sitting: sitting, dealer: board.dealer)
-                                            bids.set(inEditMode: false)
-                                        }
-                                        withAnimation(.easeInOut(duration: 0.5)) {
-                                                isVisible = false
-                                            }
-                                        Utility.executeAfter(delay: 0.5) {
-                                            dismiss()
-                                        }
-                                    })
+                                    content()
                                 }
                             }
                             //.cornerRadius(analysisCornerSize)
                             .frame(width: frame.width + 16, height: frame.height + 96)
                             .offset(x: frame.minX - 8, y: frame.minY - 88)
-                            
                         }
                     }
                     VStack {
@@ -278,7 +315,18 @@ struct AnalysisViewer: View {
             .focusable(false)
             .onAppear {
                 withAnimation(.easeInOut(duration: 0.5)) {
-                    isVisible = true}
+                    isVisible = true
+                    isAnimatedVisible = true}
+            }
+            .onChange(of: isVisible) {
+                if !isVisible {
+                    withAnimation(.easeInOut(duration: 1)) {
+                        isAnimatedVisible = false
+                    }
+                    Utility.executeAfter(delay: 1) {
+                        dismiss()
+                    }
+                }
             }
         }
     }

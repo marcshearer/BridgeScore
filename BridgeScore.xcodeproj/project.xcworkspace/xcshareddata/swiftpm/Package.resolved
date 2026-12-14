@@ -1,0 +1,15 @@
+{
+  "originHash" : "f0f892051228974017288d6953f1656dc8ca2a68802be6a31a94665b27854895",
+  "pins" : [
+    {
+      "identity" : "doubledummy",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/marcshearer/DoubleDummy",
+      "state" : {
+        "branch" : "main",
+        "revision" : "e02f940e3d691c162a2dc4d40d378fe213c9217f"
+      }
+    }
+  ],
+  "version" : 3
+}

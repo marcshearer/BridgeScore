@@ -23,17 +23,19 @@ struct HandViewerForm: View {
     @State var rotated = 0
     @State var editBidding = false
     @State var canEditBidding = false
+    @State var analyseDD = false
     @StateObject var bids = Auction()
     
     var body: some View {
         
         StandardView("HandViewerForm") {
             VStack {
-                HandViewer(board: $board, traveller: $traveller, bids: bids, sitting: $sitting, rotated: $rotated, bidAnnounce: $bidAnnounce, stopEdit: $stopEdit, editBidding: $editBidding, canEditBidding: $canEditBidding)
+                HandViewer(board: $board, traveller: $traveller, bids: bids, sitting: $sitting, rotated: $rotated, bidAnnounce: $bidAnnounce, stopEdit: $stopEdit, editBidding: $editBidding, canEditBidding: $canEditBidding, analyseDD: $analyseDD)
                 Spacer().frame(height: 2)
                 HandViewButtonBar()
                 Spacer().frame(height: 2)
-            }.background(Palette.handTable.background)
+            }
+            .background(Palette.handTable.background)
         }
     }
     
@@ -87,6 +89,7 @@ struct HandViewer: View {
     @Binding var stopEdit: Bool
     @Binding var editBidding: Bool
     @Binding var canEditBidding: Bool
+    @Binding var analyseDD: Bool
     @State var trickNumber = 0
     @State var deal = Deal()
     @State var tricks: [Trick] = []
@@ -105,7 +108,7 @@ struct HandViewer: View {
                     HStack(spacing: 10) {
                         HandViewBoardDetails(board:$board, traveller: $traveller)
                         HandViewHand(board: $board, traveller: $traveller, sitting: $sitting, player: .partner, rotated: $rotated, deal: $deal, trickNumber: $trickNumber, visible: $visible)
-                        HandViewOptimum(board: $board, sitting: $sitting)
+                        HandViewOptimum(board: $board, sitting: $sitting, analyseDD: $analyseDD)
                     }
                     HStack(spacing: 10) {
                         HandViewHand(board: $board, traveller: $traveller, sitting: $sitting, player: .lhOpponent, rotated: $rotated, deal: $deal, trickNumber: $trickNumber, visible: $visible)
@@ -149,6 +152,15 @@ struct HandViewer: View {
                 Spacer().frame(width: 10)
             }
             Spacer().frame(height: 10)
+        }
+        .onChange(of: trickNumber) {
+            let analysis = DealAnalysis()
+            let pbn = deal.pbn
+            if let vulnerability = board.vulnerability.ddsVulnerability {
+                Task {
+                    await analysis.analyseDeal(pbn: pbn, vulnerability: vulnerability)
+                }
+            }
         }
         .background(Palette.handTable.background)
         .ignoresSafeArea(.keyboard)
@@ -839,6 +851,7 @@ struct HandViewer: View {
     struct HandViewOptimum: View {
         @Binding var board: BoardViewModel
         @Binding var sitting: Seat
+        @Binding var analyseDD: Bool
         
         var body: some View {
             ZStack {
@@ -867,6 +880,15 @@ struct HandViewer: View {
                                         }
                                     }.font(.body).bold()
                                 }
+                            }
+                            Spacer().frame(height: 10)
+                            Button {
+                                analyseDD = true
+                            } label: {
+                                Text("Analyse")
+                                .font(defaultFont.bold())
+                                .minimumScaleFactor(0.6)
+                                .foregroundColor(Palette.handTable.contrastText)
                             }
                             Spacer()
                             if let optimumScore = board.optimumScore {

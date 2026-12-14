@@ -257,7 +257,7 @@ class Hand : NSObject, NSCopying {
         }
     }
     
-    private func sort() {
+    public func sort() {
         var handSuits: [HandSuit] = []
         self.xrefSuit = [:]
         self.xrefElement = [:]
@@ -458,6 +458,32 @@ class Deal: NSObject, NSCopying {
                         result[(fourthIndex * 4) + suit].removeAll(where: {$0 == char})
                     }
                 }
+            }
+        }
+        return result
+    }
+    
+    var pbn: String {
+        var result = ""
+        for (seatIndex, seat) in Seat.validCases.enumerated() {
+            if seatIndex == Seat.validCases.indices.first {
+                result += "\(seat.short):"
+            }
+            if let hand = hands[seat] {
+                hand.sort()
+                for (suitIndex,suit) in Suit.realSuits.sorted(by: {$0.rawValue > $1.rawValue}).enumerated() {
+                    if let handSuit = hand.xrefSuit[suit] {
+                        for card in handSuit.cards {
+                            result += card.compactRankString
+                        }
+                    }
+                    if suitIndex != Suit.realSuits.indices.max() {
+                        result += "."
+                    }
+                }
+            }
+            if seatIndex != Seat.validCases.indices.last {
+                result += " "
             }
         }
         return result

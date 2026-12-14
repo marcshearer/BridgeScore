@@ -7,6 +7,7 @@
 
 import Combine
 import SwiftUI
+import DDSKit
 
 let ScorecardListViewChange = PassthroughSubject<ScorecardDetails, Never>()
 
@@ -500,6 +501,16 @@ public enum Vulnerability: Int {
 
     init(board: Int) {
         self = Vulnerability(rawValue: (((board - 1) + ((board - 1) / 4)) % 4) + 1) ?? .unknown
+    }
+    
+    public var ddsVulnerability : DDSVulnerability? {
+        switch self {
+        case .ns:   .northSouth
+        case .ew:   .eastWest
+        case .none:  DDSVulnerability.none
+        case .both: .both
+        default: nil
+        }
     }
     
     public var string: String {
