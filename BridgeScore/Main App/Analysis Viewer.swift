@@ -95,6 +95,7 @@ struct AnalysisViewer: View {
     @State var editBidding: Bool = false
     var canEditBidding: Binding<Bool> { Binding { traveller.rankingNumber == handTraveller.rankingNumber } set: { (_) in } }
     @State var analyseDD: Bool = false
+    @State var showOptimum: Bool = true
     @StateObject var bids = Auction()
     
     init(board: BoardViewModel, traveller: TravellerViewModel, sitting: Seat, frame: CGRect, initialYOffset: CGFloat, dismissView: Binding<Bool>) {
@@ -125,7 +126,7 @@ struct AnalysisViewer: View {
                                 HStack(spacing: 0) {
                                     Spacer().frame(width: 8)
                                     let handWidth = bodyGeometry.size.height * 0.8
-                                    HandViewer(board: $board, traveller: $handTraveller, bids: bids, sitting: $sitting, rotated: $rotated, bidAnnounce: $bidAnnounce, stopEdit: $stopEdit, editBidding: $editBidding, canEditBidding: canEditBidding, analyseDD: $analyseDD)
+                                    HandViewer(board: $board, traveller: $handTraveller, bids: bids, sitting: $sitting, rotated: $rotated, bidAnnounce: $bidAnnounce, stopEdit: $stopEdit, editBidding: $editBidding, canEditBidding: canEditBidding, analyseDD: $analyseDD, showOptimum: $showOptimum)
                                         .cornerRadius(analysisCornerSize)
                                         .ignoresSafeArea(.keyboard)
                                         .frame(width: handWidth)
@@ -161,8 +162,11 @@ struct AnalysisViewer: View {
                                                 .focusable(false)
                                                 .presentationBackground(.clear)
                                         }
-                                        .fullScreenCover(isPresented: $analyseDD, onDismiss: {}) {
-                                            ShowDDAnalysis(frames: getFrames(bodyGeometry: bodyGeometry, analysisGeometry: analysisGeometry))
+                                        .fullScreenCover(isPresented: $analyseDD, onDismiss: {
+                                            // Backstop in case handler not called - e.g. escape from TextView
+                                            showOptimum = true
+                                        }) {
+                                            ShowDDAnalysis(board: $board, traveller: $traveller, showOptimum: $showOptimum, frames: getFrames(bodyGeometry: bodyGeometry, analysisGeometry: analysisGeometry))
                                                 .edgesIgnoringSafeArea(.all)
                                                 .focusable(false)
                                                 .presentationBackground(.clear)
@@ -255,19 +259,21 @@ struct AnalysisViewer: View {
     }
     
     struct ShowDDAnalysis : View {
+        @Binding var board: BoardViewModel
+        @Binding var traveller: TravellerViewModel
+        @Binding var showOptimum: Bool
+        
         @State private var isVisible = false
         var frames: (frame: CGRect, bannerFrame: CGRect)
         
         var body: some View {
             AnalysisRightHandView(isVisible: $isVisible, frame: frames.frame, bannerFrame: frames.bannerFrame) {
-                GeometryReader { geometry in
-                    ZStack {
-                        Color.black.opacity(0.65)
-                            .focusable(false)
-                        DDAnalysisView() {
-                            isVisible = false
-                        }
-                    }
+                DDAnalysisView(board: $board, traveller: $traveller) {
+                    isVisible = false
+                    showOptimum = true
+                }
+                .onChange(of: isVisible, initial: true) {
+                    showOptimum = !isVisible
                 }
             }
         }
@@ -289,7 +295,15 @@ struct AnalysisViewer: View {
                         GeometryReader { geometry in
                             HStack {
                                 VStack(spacing: 0) {
-                                    content()
+                                    ZStack {
+                                        Color.black.opacity(0.65)
+                                            .focusable(false)
+                                        content()
+                                            .zIndex(2)
+                                        
+                                    }
+                                    .background(BackgroundBlurView(opacity: 0.0))
+                                    .focusable(false)
                                 }
                             }
                             //.cornerRadius(analysisCornerSize)

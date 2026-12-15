@@ -152,6 +152,17 @@ public enum Suit: Int, ContractEnumType, Equatable, Comparable, Identifiable, Ha
         }
     }
     
+    init(dds: Int) {
+        switch dds {
+        case 0: self = .spades
+        case 1: self = .hearts
+        case 2: self = .diamonds
+        case 3: self = .clubs
+        case 4: self = .noTrumps
+        default: self = .blank
+        }
+    }
+    
     var string: String {
         switch self {
         case .blank:
@@ -448,7 +459,7 @@ public enum ContractDouble: Int, ContractEnumType, Equatable, Comparable, Identi
 infix operator <-: ComparisonPrecedence
 infix operator >+: ComparisonPrecedence
 
-public class Contract: Equatable, Comparable, Hashable {
+@Observable public class Contract: Equatable, Comparable, Hashable {
     public var level: ContractLevel = .blank {
         didSet {
             if !level.hasSuit {

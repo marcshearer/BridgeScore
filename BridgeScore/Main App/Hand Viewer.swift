@@ -24,13 +24,14 @@ struct HandViewerForm: View {
     @State var editBidding = false
     @State var canEditBidding = false
     @State var analyseDD = false
+    @State var showOptimum = true
     @StateObject var bids = Auction()
     
     var body: some View {
         
         StandardView("HandViewerForm") {
             VStack {
-                HandViewer(board: $board, traveller: $traveller, bids: bids, sitting: $sitting, rotated: $rotated, bidAnnounce: $bidAnnounce, stopEdit: $stopEdit, editBidding: $editBidding, canEditBidding: $canEditBidding, analyseDD: $analyseDD)
+                HandViewer(board: $board, traveller: $traveller, bids: bids, sitting: $sitting, rotated: $rotated, bidAnnounce: $bidAnnounce, stopEdit: $stopEdit, editBidding: $editBidding, canEditBidding: $canEditBidding, analyseDD: $analyseDD, showOptimum: $showOptimum)
                 Spacer().frame(height: 2)
                 HandViewButtonBar()
                 Spacer().frame(height: 2)
@@ -38,43 +39,43 @@ struct HandViewerForm: View {
             .background(Palette.handTable.background)
         }
     }
+}
     
-    struct HandViewButtonBar: View {
-        @Environment(\.presentationMode) var presentationMode: Binding<PresentationMode>
-        var body: some View {
-            VStack {
-                
+struct HandViewButtonBar: View {
+    @Environment(\.presentationMode) var presentationMode: Binding<PresentationMode>
+    var body: some View {
+        VStack {
+            
+            Spacer()
+            HStack {
                 Spacer()
-                HStack {
-                    Spacer()
-                    HandViewButton(label: "Close", highlight: true) {
-                        presentationMode.wrappedValue.dismiss()
-                    }
-                    Spacer()
+                HandViewButton(label: "Close", highlight: true) {
+                    presentationMode.wrappedValue.dismiss()
                 }
                 Spacer()
-            }.frame(height: 80)
-        }
-        
-        private func HandViewButton(label: String, highlight: Bool = false, disabled: (()->(Bool))? = { false }, action: @escaping ()->()) -> some View {
-            
-            VStack {
-                let enabled = !(disabled?() ?? false)
-                Button {
-                    action()
-                } label: {
-                    let color = highlight ? Palette.highlightButton : (enabled ? Palette.enabledButton : Palette.disabledButton)
-                    VStack {
-                        Spacer()
-                        HStack {
-                            Spacer()
-                            Text(label)
-                            Spacer()
-                        }
-                        Spacer()
-                    }.background(color.background).frame(width: 120, height: 50).foregroundColor(enabled ? color.text : color.faintText).cornerRadius(10).font(.title2).minimumScaleFactor(0.5)
-                }.disabled(!enabled)
             }
+            Spacer()
+        }.frame(height: 80)
+    }
+    
+    private func HandViewButton(label: String, highlight: Bool = false, disabled: (()->(Bool))? = { false }, action: @escaping ()->()) -> some View {
+        
+        VStack {
+            let enabled = !(disabled?() ?? false)
+            Button {
+                action()
+            } label: {
+                let color = highlight ? Palette.highlightButton : (enabled ? Palette.enabledButton : Palette.disabledButton)
+                VStack {
+                    Spacer()
+                    HStack {
+                        Spacer()
+                        Text(label)
+                        Spacer()
+                    }
+                    Spacer()
+                }.background(color.background).frame(width: 120, height: 50).foregroundColor(enabled ? color.text : color.faintText).cornerRadius(10).font(.title2).minimumScaleFactor(0.5)
+            }.disabled(!enabled)
         }
     }
 }
@@ -90,6 +91,7 @@ struct HandViewer: View {
     @Binding var editBidding: Bool
     @Binding var canEditBidding: Bool
     @Binding var analyseDD: Bool
+    @Binding var showOptimum: Bool
     @State var trickNumber = 0
     @State var deal = Deal()
     @State var tricks: [Trick] = []
@@ -108,7 +110,7 @@ struct HandViewer: View {
                     HStack(spacing: 10) {
                         HandViewBoardDetails(board:$board, traveller: $traveller)
                         HandViewHand(board: $board, traveller: $traveller, sitting: $sitting, player: .partner, rotated: $rotated, deal: $deal, trickNumber: $trickNumber, visible: $visible)
-                        HandViewOptimum(board: $board, sitting: $sitting, analyseDD: $analyseDD)
+                        HandViewOptimum(board: $board, sitting: $sitting, analyseDD: $analyseDD, showOptimum: $showOptimum)
                     }
                     HStack(spacing: 10) {
                         HandViewHand(board: $board, traveller: $traveller, sitting: $sitting, player: .lhOpponent, rotated: $rotated, deal: $deal, trickNumber: $trickNumber, visible: $visible)
@@ -152,15 +154,6 @@ struct HandViewer: View {
                 Spacer().frame(width: 10)
             }
             Spacer().frame(height: 10)
-        }
-        .onChange(of: trickNumber) {
-            let analysis = DealAnalysis()
-            let pbn = deal.pbn
-            if let vulnerability = board.vulnerability.ddsVulnerability {
-                Task {
-                    await analysis.analyseDeal(pbn: pbn, vulnerability: vulnerability)
-                }
-            }
         }
         .background(Palette.handTable.background)
         .ignoresSafeArea(.keyboard)
@@ -250,424 +243,440 @@ struct HandViewer: View {
             }
         }
     }
+}
+
+struct HandViewBoardDetails: View {
+    @Binding var board: BoardViewModel
+    @Binding var traveller: TravellerViewModel
     
-    struct HandViewBoardDetails: View {
-        @Binding var board: BoardViewModel
-        @Binding var traveller: TravellerViewModel
-        
-        var body: some View {
-            ZStack {
-                Rectangle().fill(.clear)
-                HStack {
-                    Spacer().frame(width: 10)
-                    VStack {
-                        Spacer().frame(height: 10)
-                        HStack {
-                            Text("Board:")
-                            Spacer()
-                        }
-                        if Scorecard.current.scorecard!.isMultiSession {
-                            HStack {
-                                Text("Session:")
-                                Spacer()
-                            }
-                        }
-                        HStack {
-                            Text("Dealer:")
-                            Spacer()
-                        }
-                        HStack {
-                            Text("Vul:")
-                            Spacer()
-                        }
-                        HStack {
-                            Text("Contract:")
-                            Spacer()
-                        }
-                        if traveller.contract.level != .passout {
-                            HStack {
-                                Text("Declarer:")
-                                Spacer()
-                            }
-                            HStack {
-                                Text("Made:")
-                                Spacer()
-                            }
-                        }
-                        Spacer()
-                    }.foregroundColor(Palette.handTable.contrastText).frame(width: 100)
-                    Spacer().frame(width: 10)
-                    VStack {
-                        Spacer().frame(height: 10)
-                        HStack {
-                            Text(board.boardNumberText)
-                            Spacer()
-                        }
-                        if Scorecard.current.scorecard!.isMultiSession {
-                            HStack {
-                                Text("\(board.session)")
-                                Spacer()
-                            }
-                        }
-                        HStack {
-                            Text("\(board.dealer.string)")
-                            Spacer()
-                        }
-                        HStack {
-                            Text("\(board.vulnerability.string)")
-                            Spacer()
-                        }
-                        HStack {
-                            Text("\(traveller.contract.colorCompact)")
-                            Spacer()
-                        }
-                        if traveller.contract.level != .passout {
-                            HStack {
-                                Text("\(traveller.declarer.string)")
-                                Spacer()
-                            }
-                            HStack {
-                                Text(traveller.madeString)
-                                Spacer()
-                            }
-                        }
+    var body: some View {
+        ZStack {
+            Rectangle().fill(.clear)
+            HStack {
+                Spacer().frame(width: 10)
+                VStack {
+                    Spacer().frame(height: 10)
+                    HStack {
+                        Text("Board:")
                         Spacer()
                     }
-                    .foregroundColor(Palette.handTable.text)
-                    Spacer().frame(width: 2)
-                }.font(.title3).overlay(RoundedRectangle(cornerRadius: 4).stroke(Palette.separator.background, lineWidth: 2)).lineLimit(1).minimumScaleFactor(0.5)
-            }
+                    if Scorecard.current.scorecard!.isMultiSession {
+                        HStack {
+                            Text("Session:")
+                            Spacer()
+                        }
+                    }
+                    HStack {
+                        Text("Dealer:")
+                        Spacer()
+                    }
+                    HStack {
+                        Text("Vul:")
+                        Spacer()
+                    }
+                    HStack {
+                        Text("Contract:")
+                        Spacer()
+                    }
+                    if traveller.contract.level != .passout {
+                        HStack {
+                            Text("Declarer:")
+                            Spacer()
+                        }
+                        HStack {
+                            Text("Made:")
+                            Spacer()
+                        }
+                    }
+                    Spacer()
+                }.foregroundColor(Palette.handTable.contrastText).frame(width: 100)
+                Spacer().frame(width: 10)
+                VStack {
+                    Spacer().frame(height: 10)
+                    HStack {
+                        Text(board.boardNumberText)
+                        Spacer()
+                    }
+                    if Scorecard.current.scorecard!.isMultiSession {
+                        HStack {
+                            Text("\(board.session)")
+                            Spacer()
+                        }
+                    }
+                    HStack {
+                        Text("\(board.dealer.string)")
+                        Spacer()
+                    }
+                    HStack {
+                        Text("\(board.vulnerability.string)")
+                        Spacer()
+                    }
+                    HStack {
+                        Text("\(traveller.contract.colorCompact)")
+                        Spacer()
+                    }
+                    if traveller.contract.level != .passout {
+                        HStack {
+                            Text("\(traveller.declarer.string)")
+                            Spacer()
+                        }
+                        HStack {
+                            Text(traveller.madeString)
+                            Spacer()
+                        }
+                    }
+                    Spacer()
+                }
+                .foregroundColor(Palette.handTable.text)
+                Spacer().frame(width: 2)
+            }.font(.title3).overlay(RoundedRectangle(cornerRadius: 4).stroke(Palette.separator.background, lineWidth: 2)).lineLimit(1).minimumScaleFactor(0.5)
         }
     }
+}
+
+struct HandViewBidAnnounce: View {
+    @Binding var announce: String
     
-    struct HandViewBidAnnounce: View {
-        @Binding var announce: String
-        
-        var body: some View {
-            if announce != "" {
-                VStack {
+    var body: some View {
+        if announce != "" {
+            VStack {
+                Spacer()
+                HStack {
                     Spacer()
                     HStack {
-                        Spacer()
-                        HStack {
-                            Spacer().frame(width: 10)
-                            VStack {
-                                Spacer().frame(height: 10)
-                                Text("Explanation:").foregroundColor(Palette.handTable.contrastText)
-                                Text(announce).foregroundColor(Palette.handTable.text)
-                                    .multilineTextAlignment(.center)
-                                Spacer().frame(height: 10)
-                            }
-                            Spacer().frame(width: 10)
-                        }.font(.title2)
-                        Spacer()
-                    }
+                        Spacer().frame(width: 10)
+                        VStack {
+                            Spacer().frame(height: 10)
+                            Text("Explanation:").foregroundColor(Palette.handTable.contrastText)
+                            Text(announce).foregroundColor(Palette.handTable.text)
+                                .multilineTextAlignment(.center)
+                            Spacer().frame(height: 10)
+                        }
+                        Spacer().frame(width: 10)
+                    }.font(.title2)
                     Spacer()
                 }
+                Spacer()
             }
+        }
+    }
+}
+
+struct HandViewCrossImps: View {
+    @Binding var sitting: Seat
+    @Binding var traveller: TravellerViewModel
+    
+    var body: some View {
+        VStack {
+            Spacer()
+            HStack {
+                Spacer()
+                let xImps = traveller.nsXImps * Float(sitting.pair == .ns ? 1 : -1)
+                let xImpsFormatted = xImps.formatted(.number.sign(strategy: .always(includingZero: false)).precision(.fractionLength(1)))
+                Text("\(xImpsFormatted) xImps")
+                    .font(.title)
+                Spacer()
+            }
+            Spacer()
+        }
+    }
+}
+
+struct HandViewHand: View {
+    @Binding var board: BoardViewModel
+    @Binding var traveller: TravellerViewModel
+    @Binding var sitting: Seat
+    @State var player: SeatPlayer
+    @Binding var rotated: Int
+    @Binding var deal: Deal
+    @Binding var trickNumber: Int
+    @Binding var visible: [Bool]
+    
+    var body: some View {
+        ZStack {
+            Rectangle().fill(Palette.handCards.background).cornerRadius(6)
+            VStack {
+                ZStack {
+                    Rectangle().fill(Palette.handPlayer.background).frame(height: 50)
+                    HStack{
+                        Spacer().frame(width: 10)
+                        Text(actualPlayer.short).font(.title).bold().foregroundColor(Palette.handPlayer.text)
+                        Spacer().frame(width: 10)
+                        Text(name).font(.title).minimumScaleFactor(0.2).lineLimit(1).foregroundColor(Palette.handPlayer.contrastText)
+                        Spacer()
+                    }
+                }
+                ForEach((Suit.realSuits).reversed(), id: \.self) { suit in
+                    HandViewSuit(board: $board, traveller: $traveller, suit: suit, deal: $deal, sitting: $sitting, rotated: $rotated, player: player, trickNumber: $trickNumber, visible: $visible)
+                }
+                Spacer()
+                
+            }.cornerRadius(6)
         }
     }
     
-    struct HandViewCrossImps: View {
-        @Binding var sitting: Seat
-        @Binding var traveller: TravellerViewModel
-        
-        var body: some View {
-            VStack {
-                Spacer()
-                HStack {
-                    Spacer()
-                    let xImps = traveller.nsXImps * Float(sitting.pair == .ns ? 1 : -1)
-                    let xImpsFormatted = xImps.formatted(.number.sign(strategy: .always(includingZero: false)).precision(.fractionLength(1)))
-                    Text("\(xImpsFormatted) xImps")
-                        .font(.title)
-                    Spacer()
+    var actualPlayer: Seat {
+        sitting.seatPlayer(player).offset(by: rotated)
+    }
+    
+    var start: Int {
+        (actualPlayer.rawValue - 1) * 4
+    }
+    
+    var name: String {
+        var name = "Unknown"
+        if let ranking = traveller.ranking(seat: actualPlayer) {
+            name = (ranking.players[actualPlayer] ?? name)
+            if Scorecard.current.scorecard?.importSource == .bbo {
+                if let realName = MasterData.shared.realName(bboName: name) {
+                    name = realName
+                }
+            }
+        }
+        return name
+    }
+}
+
+struct HandViewSuit: View {
+    @Binding var board: BoardViewModel
+    @Binding var traveller: TravellerViewModel
+    @State var suit: Suit
+    @Binding var deal: Deal
+    @Binding var sitting: Seat
+    @Binding var rotated: Int
+    @State var player: SeatPlayer
+    @Binding var trickNumber: Int
+    @Binding var visible: [Bool]
+    
+    var body: some View {
+        VStack {
+            Spacer().frame(height: 4)
+            HStack(spacing: 2) {
+                Spacer().frame(width: 4)
+                Text(suit.colorString).font(.title2).minimumScaleFactor(0.2).frame(minWidth: 24)
+                Spacer().frame(width: 1)
+                if let cards = deal.hands[sitting.seatPlayer(player).offset(by: rotated)]?.xrefSuit[suit]?.cards {
+                    if cards.reduce(false, {$0 || visible($1)}) {
+                        ForEach(0..<cards.count, id: \.self) { index in
+                            if visible(cards[index]) {
+                                Text(cards[index].rankString).font(.title2).minimumScaleFactor(0.2)
+                            }
+                        }
+                    } else {
+                        Text("A").font(.title2).minimumScaleFactor(0.2).foregroundColor(.clear)
+                    }
                 }
                 Spacer()
             }
         }
     }
+    func visible(_ card: Card) -> Bool {
+        let cardTrick = card.data as! Int
+        return trickNumber < cardTrick || (trickNumber == cardTrick && !visible[player.rawValue])
+    }
+}
 
-    struct HandViewHand: View {
-        @Binding var board: BoardViewModel
-        @Binding var traveller: TravellerViewModel
-        @Binding var sitting: Seat
-        @State var player: SeatPlayer
-        @Binding var rotated: Int
-        @Binding var deal: Deal
-        @Binding var trickNumber: Int
-        @Binding var visible: [Bool]
-        
-        var body: some View {
-            ZStack {
-                Rectangle().fill(Palette.handCards.background).cornerRadius(6)
+struct HandViewPoints : View {
+    @Binding var board: BoardViewModel
+    @Binding var deal: Deal
+    @Binding var sitting: Seat
+    @Binding var rotated: Int
+    
+    var body: some View {
+        VStack {
+            Centered(deal: $deal, sitting: $sitting, player: .partner)
+                .frame(height: 20)
+            Spacer()
+            HStack {
+                Centered(deal: $deal, sitting: $sitting, player: .lhOpponent).fixedSize()
+                    .frame(width: 20, height: 140).rotationEffect(.degrees(-90))
+                Spacer()
                 VStack {
-                    ZStack {
-                        Rectangle().fill(Palette.handPlayer.background).frame(height: 50)
-                        HStack{
-                            Spacer().frame(width: 10)
-                            Text(actualPlayer.short).font(.title).bold().foregroundColor(Palette.handPlayer.text)
-                            Spacer().frame(width: 10)
-                            Text(name).font(.title).minimumScaleFactor(0.2).lineLimit(1).foregroundColor(Palette.handPlayer.contrastText)
+                    let isRotated = (rotated % 2 != 0)
+                    Spacer()
+                    if !isRotated {
+                        Rectangle().frame(width: 2, height: 30)
+                    }
+                    Spacer().frame(height: 10)
+                    HStack {
+                        if isRotated {
+                            Rectangle().frame(width: 20, height: 2)
+                        }
+                        HStack {
+                            let hcp = (deal.hands[sitting]?.hcp ?? 0) + (deal.hands[sitting.partner]?.hcp ?? 0)
+                            Spacer()
+                            if isRotated {
+                                VStack {
+                                    Text("\(hcp)")
+                                    Text("HCP")
+                                }
+                            } else {
+                                Text("\(hcp) HCP")
+                            }
                             Spacer()
                         }
+                        .font(defaultFont)
+                        if isRotated {
+                            Rectangle().frame(width: 20, height: 2)
+                        }
                     }
-                    ForEach((Suit.realSuits).reversed(), id: \.self) { suit in
-                        HandViewSuit(board: $board, traveller: $traveller, suit: suit, deal: $deal, sitting: $sitting, rotated: $rotated, player: player, trickNumber: $trickNumber, visible: $visible)
+                    Spacer().frame(height: 10)
+                    if !isRotated {
+                        Rectangle().frame(width: 2, height: 30)
                     }
                     Spacer()
-                    
-                }.cornerRadius(6)
-            }
-        }
-        
-        var actualPlayer: Seat {
-            sitting.seatPlayer(player).offset(by: rotated)
-        }
-        
-        var start: Int {
-            (actualPlayer.rawValue - 1) * 4
-        }
-        
-        var name: String {
-            var name = "Unknown"
-            if let ranking = traveller.ranking(seat: actualPlayer) {
-                name = (ranking.players[actualPlayer] ?? name)
-                if Scorecard.current.scorecard?.importSource == .bbo {
-                    if let realName = MasterData.shared.realName(bboName: name) {
-                        name = realName
-                    }
                 }
+                Spacer()
+                Centered(deal: $deal, sitting: $sitting, player: .rhOpponent).fixedSize()
+                    .frame(width: 20, height: 140).rotationEffect(.degrees(90))
             }
-            return name
+            Spacer()
+            Centered(deal: $deal, sitting: $sitting, player: .player)
+                .frame(height: 20)
         }
+        .foregroundColor(Palette.handTable.contrastText)
     }
     
-    struct HandViewSuit: View {
-        @Binding var board: BoardViewModel
-        @Binding var traveller: TravellerViewModel
-        @State var suit: Suit
+    struct Centered: View {
         @Binding var deal: Deal
         @Binding var sitting: Seat
-        @Binding var rotated: Int
         @State var player: SeatPlayer
-        @Binding var trickNumber: Int
-        @Binding var visible: [Bool]
         
         var body: some View {
-            VStack {
-                Spacer().frame(height: 4)
-                HStack(spacing: 2) {
-                    Spacer().frame(width: 4)
-                    Text(suit.colorString).font(.title2).minimumScaleFactor(0.2).frame(minWidth: 24)
-                    Spacer().frame(width: 1)
-                    if let cards = deal.hands[sitting.seatPlayer(player).offset(by: rotated)]?.xrefSuit[suit]?.cards {
-                        if cards.reduce(false, {$0 || visible($1)}) {
-                            ForEach(0..<cards.count, id: \.self) { index in
-                                if visible(cards[index]) {
-                                    Text(cards[index].rankString).font(.title2).minimumScaleFactor(0.2)
-                                }
-                            }
-                        } else {
-                            Text("A").font(.title2).minimumScaleFactor(0.2).foregroundColor(.clear)
-                        }
-                    }
+            HStack {
+                if let hand = deal.hands[sitting.seatPlayer(player)] {
+                    Spacer()
+                    Text("\(hand.hcp) HCP")
+                    Spacer().frame(width: 20)
+                    Text(hand.shape)
                     Spacer()
                 }
             }
-        }
-        func visible(_ card: Card) -> Bool {
-            let cardTrick = card.data as! Int
-            return trickNumber < cardTrick || (trickNumber == cardTrick && !visible[player.rawValue])
+            .minimumScaleFactor(0.75)
+            .foregroundColor(Palette.handTable.text)
         }
     }
+}
 
-    struct HandViewPoints : View {
-        @Binding var board: BoardViewModel
-        @Binding var deal: Deal
-        @Binding var sitting: Seat
-        @Binding var rotated: Int
-        
-        var body: some View {
-            VStack {
-                Centered(deal: $deal, sitting: $sitting, player: .partner)
-                    .frame(height: 20)
+struct HandViewPlayerBar: View {
+    @Environment(\.presentationMode) var presentationMode: Binding<PresentationMode>
+    @Binding var board: BoardViewModel
+    @Binding var traveller: TravellerViewModel
+    @Binding var tricks: [Trick]
+    @Binding var trickNumber: Int
+    @Binding var visible: [Bool]
+    @Binding var animationChanged: Int
+    @Binding var showClaim: Bool
+    @Binding var bidAnnounce: String
+    @State var sliderValue = 0.0
+    
+    var body: some View {
+        VStack {
+            Spacer()
+            HStack {
                 Spacer()
-                HStack {
-                    Centered(deal: $deal, sitting: $sitting, player: .lhOpponent).fixedSize()
-                        .frame(width: 20, height: 140).rotationEffect(.degrees(-90))
-                    Spacer()
-                    VStack {
-                        let isRotated = (rotated % 2 != 0)
-                        Spacer()
-                        if !isRotated {
-                            Rectangle().frame(width: 2, height: 30)
+                HandViewPlayerButton(name: "backward.frame", disabled: {trickNumber <= 0}) {
+                    bidAnnounce = ""
+                    showClaim = false
+                    set(visible: true)
+                    trickNumber -= 1
+                }
+                Spacer().frame(width: 6)
+                
+                Slider(value: $sliderValue, in: 0...Double(tricks.count), step: 1.0, onEditingChanged: { editing in
+                    if !editing {
+                        if trickNumber != Int(sliderValue) {
+                            trickNumber = Int(sliderValue)
+                            set(visible: trickNumber > 0)
+                            bidAnnounce = ""
+                            showClaim = claimIsShown
                         }
-                        Spacer().frame(height: 10)
-                        HStack {
-                            if isRotated {
-                                Rectangle().frame(width: 20, height: 2)
-                            }
-                            HStack {
-                                let hcp = (deal.hands[sitting]?.hcp ?? 0) + (deal.hands[sitting.partner]?.hcp ?? 0)
-                                Spacer()
-                                if isRotated {
-                                    VStack {
-                                        Text("\(hcp)")
-                                        Text("HCP")
-                                    }
-                                } else {
-                                    Text("\(hcp) HCP")
-                                }
-                                Spacer()
-                            }
-                                .font(defaultFont)
-                            if isRotated {
-                                Rectangle().frame(width: 20, height: 2)
-                            }
-                        }
-                        Spacer().frame(height: 10)
-                        if !isRotated {
-                            Rectangle().frame(width: 2, height: 30)
-                        }
-                        Spacer()
                     }
-                    Spacer()
-                    Centered(deal: $deal, sitting: $sitting, player: .rhOpponent).fixedSize()
-                        .frame(width: 20, height: 140).rotationEffect(.degrees(90))
+                })
+                
+                Spacer().frame(width: 6)
+                HandViewPlayerButton(name: "forward.frame", disabled: {trickNumber >= tricks.count}) {
+                    bidAnnounce = ""
+                    showClaim = claimIsShown
+                    set(visible: false)
+                    trickNumber += 1
+                    Utility.executeAfter(delay: 0.1) {
+                        animationChanged += 1
+                    }
                 }
                 Spacer()
-                Centered(deal: $deal, sitting: $sitting, player: .player)
-                    .frame(height: 20)
             }
-            .foregroundColor(Palette.handTable.contrastText)
+            Spacer()
         }
-        
-        struct Centered: View {
-            @Binding var deal: Deal
-            @Binding var sitting: Seat
-            @State var player: SeatPlayer
-            
-            var body: some View {
-                HStack {
-                    if let hand = deal.hands[sitting.seatPlayer(player)] {
-                        Spacer()
-                        Text("\(hand.hcp) HCP")
-                        Spacer().frame(width: 20)
-                        Text(hand.shape)
-                        Spacer()
-                    }
-                }
-                .minimumScaleFactor(0.75)
-                .foregroundColor(Palette.handTable.text)
+        .onChange(of: trickNumber, initial: false) {
+            if sliderValue != Double(trickNumber) {
+                sliderValue = Double(trickNumber)
             }
         }
     }
     
-    struct HandViewPlayerBar: View {
-        @Environment(\.presentationMode) var presentationMode: Binding<PresentationMode>
-        @Binding var board: BoardViewModel
-        @Binding var traveller: TravellerViewModel
-        @Binding var tricks: [Trick]
-        @Binding var trickNumber: Int
-        @Binding var visible: [Bool]
-        @Binding var animationChanged: Int
-        @Binding var showClaim: Bool
-        @Binding var bidAnnounce: String
-        @State var sliderValue = 0.0
-        
-        var body: some View {
-            VStack {
-                Spacer()
-                HStack {
-                    Spacer()
-                    HandViewPlayerButton(name: "backward.frame", disabled: {trickNumber <= 0}) {
-                        bidAnnounce = ""
-                        showClaim = false
-                        set(visible: true)
-                        trickNumber -= 1
-                    }
-                    Spacer().frame(width: 6)
-                    
-                    Slider(value: $sliderValue, in: 0...Double(tricks.count), step: 1.0, onEditingChanged: { editing in
-                        if !editing {
-                            if trickNumber != Int(sliderValue) {
-                                trickNumber = Int(sliderValue)
-                                set(visible: trickNumber > 0)
-                                bidAnnounce = ""
-                                showClaim = claimIsShown
-                            }
-                        }
-                    })
-                    
-                    Spacer().frame(width: 6)
-                    HandViewPlayerButton(name: "forward.frame", disabled: {trickNumber >= tricks.count}) {
-                        bidAnnounce = ""
-                        showClaim = claimIsShown
-                        set(visible: false)
-                        trickNumber += 1
-                        Utility.executeAfter(delay: 0.1) {
-                            animationChanged += 1
-                        }
-                    }
-                    Spacer()
-                }
-                Spacer()
-            }
-            .onChange(of: trickNumber, initial: false) {
-                if sliderValue != Double(trickNumber) {
-                    sliderValue = Double(trickNumber)
-                }
-            }
-        }
-        
-        private var claimIsShown: Bool {
-            return (trickNumber >= tricks.count || (trickNumber == tricks.count - 1 && tricks[trickNumber].cards.count < 3))
-        }
-        
-        private func set(visible value: Bool) {
-            for index in 0..<visible.count {
-                visible[index] = value
-            }
-        }
-        
-        private func HandViewPlayerButton(name: String, disabled: (()->(Bool))? = { false }, action: @escaping ()->()) -> some View {
-            
-            VStack {
-                let enabled = !(disabled?() ?? false)
-                Button {
-                    action()
-                } label: {
-                    Image(systemName: name).font(.title).foregroundColor((enabled ? Palette.listButton : Palette.disabledButton).background)
-                }.disabled(!enabled)
-            }
+    private var claimIsShown: Bool {
+        return (trickNumber >= tricks.count || (trickNumber == tricks.count - 1 && tricks[trickNumber].cards.count < 3))
+    }
+    
+    private func set(visible value: Bool) {
+        for index in 0..<visible.count {
+            visible[index] = value
         }
     }
     
-    struct HandViewPlay : View {
-        @Binding var board: BoardViewModel
-        @Binding var traveller: TravellerViewModel
-        @Binding var sitting: Seat
-        @Binding var rotated: Int
-        @Binding var tricks: [Trick]
-        @Binding var trickNumber: Int
-        @Binding var visible: [Bool]
-        @Binding var animationChanged: Int
-        @Binding var showClaim: Bool
-        let interval = 0.2
-        let duration = 0.1
-        let height = 40.0
-        let width = 70.0
+    private func HandViewPlayerButton(name: String, disabled: (()->(Bool))? = { false }, action: @escaping ()->()) -> some View {
         
-        var body: some View {
-            ZStack {
-                Rectangle().fill(.clear)
-                let trick = tricks[max(0, trickNumber - 1)]
-                VStack {
-                    Spacer()
+        VStack {
+            let enabled = !(disabled?() ?? false)
+            Button {
+                action()
+            } label: {
+                Image(systemName: name).font(.title).foregroundColor((enabled ? Palette.listButton : Palette.disabledButton).background)
+            }.disabled(!enabled)
+        }
+    }
+}
+
+struct HandViewPlay : View {
+    @Binding var board: BoardViewModel
+    @Binding var traveller: TravellerViewModel
+    @Binding var sitting: Seat
+    @Binding var rotated: Int
+    @Binding var tricks: [Trick]
+    @Binding var trickNumber: Int
+    @Binding var visible: [Bool]
+    @Binding var animationChanged: Int
+    @Binding var showClaim: Bool
+    let interval = 0.2
+    let duration = 0.1
+    let height = 40.0
+    let width = 70.0
+    
+    var body: some View {
+        ZStack {
+            Rectangle().fill(.clear)
+            let trick = tricks[max(0, trickNumber - 1)]
+            VStack {
+                Spacer()
+                HStack(spacing: 0) {
+                    if visible[SeatPlayer.partner.rawValue] {
+                        let cardNumber = trick.lead.offset(to: sitting.partner.offset(by: rotated))
+                        if cardNumber < trick.cards.count {
+                            HStack(spacing: 0) {
+                                Spacer()
+                                Text(trick.cards[cardNumber].colorString)
+                                Spacer()
+                            }.frame(width: width, height: height).background(Palette.card.background).cornerRadius(4).transition(.opacity)
+                        }
+                    }
+                }.frame(width: width, height: height)
+                Spacer().frame(height: 20)
+                HStack {
+                    Spacer().frame(width: 10)
                     HStack(spacing: 0) {
-                        if visible[SeatPlayer.partner.rawValue] {
-                            let cardNumber = trick.lead.offset(to: sitting.partner.offset(by: rotated))
+                        if visible[SeatPlayer.lhOpponent.rawValue] {
+                            let cardNumber = trick.lead.offset(to: sitting.leftOpponent.offset(by: rotated))
                             if cardNumber < trick.cards.count {
                                 HStack(spacing: 0) {
                                     Spacer()
@@ -677,189 +686,176 @@ struct HandViewer: View {
                             }
                         }
                     }.frame(width: width, height: height)
-                    Spacer().frame(height: 20)
-                    HStack {
-                        Spacer().frame(width: 10)
-                        HStack(spacing: 0) {
-                            if visible[SeatPlayer.lhOpponent.rawValue] {
-                                let cardNumber = trick.lead.offset(to: sitting.leftOpponent.offset(by: rotated))
-                                if cardNumber < trick.cards.count {
-                                    HStack(spacing: 0) {
-                                        Spacer()
-                                        Text(trick.cards[cardNumber].colorString)
-                                        Spacer()
-                                    }.frame(width: width, height: height).background(Palette.card.background).cornerRadius(4).transition(.opacity)
-                                }
-                            }
-                        }.frame(width: width, height: height)
-                        Spacer()
-                        HStack(spacing: 0) {
-                            if visible[SeatPlayer.rhOpponent.rawValue] {
-                                let cardNumber = trick.lead.offset(to: sitting.rightOpponent.offset(by: rotated))
-                                if cardNumber < trick.cards.count {
-                                    HStack(spacing: 0) {
-                                        Spacer()
-                                        Text(trick.cards[cardNumber].colorString)
-                                        Spacer()
-                                    }.frame(width: width, height: height).background(Palette.card.background).cornerRadius(4).transition(.opacity)
-                                }
-                            }
-                        }.frame(width: width, height: height)
-                        Spacer().frame(width: 10)
-                    }
-                    Spacer().frame(height: 20)
-                    HStack {
-                        HStack(spacing: 0) {
-                            if visible[SeatPlayer.player.rawValue] {
-                                let cardNumber = trick.lead.offset(to: sitting.offset(by: rotated))
-                                if cardNumber < trick.cards.count {
-                                    HStack(spacing: 0) {
-                                        Spacer()
-                                        Text(trick.cards[cardNumber].colorString)
-                                        Spacer()
-                                    }.frame(width: width, height: height).background(Palette.card.background).cornerRadius(4).transition(.opacity)
-                                }
-                            }
-                        }.frame(width: width, height: height)
-                    }
                     Spacer()
-                }.font(.title2).bold()
-            }
-            .onChange(of: animationChanged, initial: false) {
-                animation()
-            }
-        }
-        
-        func animation() {
-            let start = sitting.offset(by: rotated).offset(to: tricks[max(0, trickNumber - 1)].lead)
-            for index in 0..<visible.count {
-                visible[index] = false
-            }
-            withAnimation(.linear(duration: duration).delay(interval * 0)) {
-                visible[start % 4] = true
-            }
-            withAnimation(.linear(duration: duration).delay(interval * 1)) {
-                visible[(start + 1) % 4] = true
-            }
-            withAnimation(.linear(duration: duration).delay(interval * 2)) {
-                visible[(start + 2) % 4] = true
-            }
-            withAnimation(.linear(duration: duration).delay(interval * 3)) {
-                visible[(start + 3) % 4] = true
-            }
-        }
-    }
-    
-    struct HandViewContract: View {
-        @Binding var traveller: TravellerViewModel
-        @Binding var sitting: Seat
-        
-        var body: some View {
-            HStack {
-                Spacer()
-                Spacer().frame(width: 2)
-                VStack {
-                    Spacer().frame(height: 30)
-                    VStack {
-                        HStack {
-                            Spacer()
-                            Text(traveller.contract.colorCompact)
-                            if traveller.contract.level != .passout {
+                    HStack(spacing: 0) {
+                        if visible[SeatPlayer.rhOpponent.rawValue] {
+                            let cardNumber = trick.lead.offset(to: sitting.rightOpponent.offset(by: rotated))
+                            if cardNumber < trick.cards.count {
                                 HStack(spacing: 0) {
-                                    Text("\(traveller.declarer.short) ")
-                                    Text(traveller.madeString)
+                                    Spacer()
+                                    Text(trick.cards[cardNumber].colorString)
+                                    Spacer()
+                                }.frame(width: width, height: height).background(Palette.card.background).cornerRadius(4).transition(.opacity)
+                            }
+                        }
+                    }.frame(width: width, height: height)
+                    Spacer().frame(width: 10)
+                }
+                Spacer().frame(height: 20)
+                HStack {
+                    HStack(spacing: 0) {
+                        if visible[SeatPlayer.player.rawValue] {
+                            let cardNumber = trick.lead.offset(to: sitting.offset(by: rotated))
+                            if cardNumber < trick.cards.count {
+                                HStack(spacing: 0) {
+                                    Spacer()
+                                    Text(trick.cards[cardNumber].colorString)
+                                    Spacer()
+                                }.frame(width: width, height: height).background(Palette.card.background).cornerRadius(4).transition(.opacity)
+                            }
+                        }
+                    }.frame(width: width, height: height)
+                }
+                Spacer()
+            }.font(.title2).bold()
+        }
+        .onChange(of: animationChanged, initial: false) {
+            animation()
+        }
+    }
+    
+    func animation() {
+        let start = sitting.offset(by: rotated).offset(to: tricks[max(0, trickNumber - 1)].lead)
+        for index in 0..<visible.count {
+            visible[index] = false
+        }
+        withAnimation(.linear(duration: duration).delay(interval * 0)) {
+            visible[start % 4] = true
+        }
+        withAnimation(.linear(duration: duration).delay(interval * 1)) {
+            visible[(start + 1) % 4] = true
+        }
+        withAnimation(.linear(duration: duration).delay(interval * 2)) {
+            visible[(start + 2) % 4] = true
+        }
+        withAnimation(.linear(duration: duration).delay(interval * 3)) {
+            visible[(start + 3) % 4] = true
+        }
+    }
+}
+
+struct HandViewContract: View {
+    @Binding var traveller: TravellerViewModel
+    @Binding var sitting: Seat
+    
+    var body: some View {
+        HStack {
+            Spacer()
+            Spacer().frame(width: 2)
+            VStack {
+                Spacer().frame(height: 30)
+                VStack {
+                    HStack {
+                        Spacer()
+                        Text(traveller.contract.colorCompact)
+                        if traveller.contract.level != .passout {
+                            HStack(spacing: 0) {
+                                Text("\(traveller.declarer.short) ")
+                                Text(traveller.madeString)
+                            }
+                        }
+                        Spacer()
+                    }.foregroundColor(Palette.handTable.text).bold().font(bannerFont)
+                    if traveller.contract.level != .passout {
+                        Spacer().frame(height: 10)
+                        HStack {
+                            if traveller.contract.level != .passout {
+                                if sitting.pair != traveller.declarer.pair {
+                                    Text("Defence")
+                                } else if sitting == traveller.declarer {
+                                    Text("Declarer")
+                                } else {
+                                    Text("Dummy")
                                 }
                             }
-                            Spacer()
-                        }.foregroundColor(Palette.handTable.text).bold().font(bannerFont)
-                        if traveller.contract.level != .passout {
-                            Spacer().frame(height: 10)
-                            HStack {
-                                if traveller.contract.level != .passout {
-                                    if sitting.pair != traveller.declarer.pair {
-                                        Text("Defence")
-                                    } else if sitting == traveller.declarer {
-                                        Text("Declarer")
-                                    } else {
-                                        Text("Dummy")
-                                    }
-                                }
-                            }.foregroundColor(Palette.handTable.contrastText).font(defaultFont)
-                        }
-                        Spacer().frame(height: 20)
+                        }.foregroundColor(Palette.handTable.contrastText).font(defaultFont)
                     }
+                    Spacer().frame(height: 20)
                 }
-                .foregroundColor(Palette.handTable.contrastText)
-                Spacer()
-            }.font(.title2).minimumScaleFactor(0.8).lineLimit(1)
-        }
+            }
+            .foregroundColor(Palette.handTable.contrastText)
+            Spacer()
+        }.font(.title2).minimumScaleFactor(0.8).lineLimit(1)
     }
+}
+
+struct HandViewTrickCount: View {
+    @Binding var traveller: TravellerViewModel
+    @Binding var sitting: Seat
+    @Binding var tricks: [Trick]
+    @Binding var trickNumber: Int
+    @Binding var showClaim: Bool
     
-    struct HandViewTrickCount: View {
-        @Binding var traveller: TravellerViewModel
-        @Binding var sitting: Seat
-        @Binding var tricks: [Trick]
-        @Binding var trickNumber: Int
-        @Binding var showClaim: Bool
-        
-        var body: some View {
-            HStack {
-                Spacer()
-                Spacer().frame(width: 2)
-                VStack {
+    var body: some View {
+        HStack {
+            Spacer()
+            Spacer().frame(width: 2)
+            VStack {
+                Spacer().frame(height: 10)
+                if showClaim || trickNumber == 13 {
+                    Text("\(Values.trickOffset + traveller.contractLevel + traveller.made) tricks \(trickNumber != 0 && trickNumber < 13 ? "agreed" : "made")").foregroundColor(Palette.handTable.text).bold()
                     Spacer().frame(height: 10)
-                    if showClaim || trickNumber == 13 {
-                        Text("\(Values.trickOffset + traveller.contractLevel + traveller.made) tricks \(trickNumber != 0 && trickNumber < 13 ? "agreed" : "made")").foregroundColor(Palette.handTable.text).bold()
-                        Spacer().frame(height: 10)
-                        Text((traveller.made == 0 ? "Made exactly" : (traveller.made < 0 ? "Down " : "Made plus ") + "\(abs(traveller.made))"))
-                    } else if trickNumber != 0 {
-                        let trick = tricks[max(0, trickNumber - 1)]
-                        HStack {
-                            Spacer()
-                            Text("Tricks made").foregroundColor(Palette.handTable.text).bold()
-                            Spacer()
-                        }
-                        Spacer().frame(height: 10)
-                        HStack {
-                            Spacer()
-                            HStack {
-                                Text("Declarer: ")
-                                Spacer()
-                            }.frame(width: 100)
-                            Text("\(traveller.declarer.pair == .ns ?  trick.nsTricks : trick.trickNumber - trick.nsTricks)")
-                            Spacer()
-                        }
-                        HStack {
-                            Spacer()
-                            HStack {
-                                
-                                Text("Defence: ")
-                                Spacer()
-                            }.frame(width: 100)
-                            Text("\(traveller.declarer.pair == .ew ?  trick.nsTricks : trick.trickNumber - trick.nsTricks)")
-                            Spacer()
-                        }
+                    Text((traveller.made == 0 ? "Made exactly" : (traveller.made < 0 ? "Down " : "Made plus ") + "\(abs(traveller.made))"))
+                } else if trickNumber != 0 {
+                    let trick = tricks[max(0, trickNumber - 1)]
+                    HStack {
+                        Spacer()
+                        Text("Tricks made").foregroundColor(Palette.handTable.text).bold()
+                        Spacer()
                     }
-                    Spacer()
+                    Spacer().frame(height: 10)
+                    HStack {
+                        Spacer()
+                        HStack {
+                            Text("Declarer: ")
+                            Spacer()
+                        }.frame(width: 100)
+                        Text("\(traveller.declarer.pair == .ns ?  trick.nsTricks : trick.trickNumber - trick.nsTricks)")
+                        Spacer()
+                    }
+                    HStack {
+                        Spacer()
+                        HStack {
+                            
+                            Text("Defence: ")
+                            Spacer()
+                        }.frame(width: 100)
+                        Text("\(traveller.declarer.pair == .ew ?  trick.nsTricks : trick.trickNumber - trick.nsTricks)")
+                        Spacer()
+                    }
                 }
-                .foregroundColor(Palette.handTable.contrastText)
                 Spacer()
-            }.font(.title2).minimumScaleFactor(0.5).lineLimit(1).minimumScaleFactor(0.5)
-        }
+            }
+            .foregroundColor(Palette.handTable.contrastText)
+            Spacer()
+        }.font(.title2).minimumScaleFactor(0.5).lineLimit(1).minimumScaleFactor(0.5)
     }
+}
+
+struct HandViewOptimum: View {
+    @Binding var board: BoardViewModel
+    @Binding var sitting: Seat
+    @Binding var analyseDD: Bool
+    @Binding var showOptimum: Bool
     
-    struct HandViewOptimum: View {
-        @Binding var board: BoardViewModel
-        @Binding var sitting: Seat
-        @Binding var analyseDD: Bool
-        
-        var body: some View {
-            ZStack {
-                Rectangle().fill(.clear)
-                HStack {
-                    Spacer().frame(width: 4)
-                    VStack {
-                        Spacer().frame(height: 5)
+    var body: some View {
+        ZStack {
+            Rectangle().fill(.clear)
+            HStack {
+                Spacer().frame(width: 4)
+                VStack {
+                    Spacer().frame(height: 5)
+                    if showOptimum {
                         if !board.doubleDummy.isEmpty || board.optimumScore != nil {
                             if !board.doubleDummy.isEmpty {
                                 HStack {
@@ -886,9 +882,9 @@ struct HandViewer: View {
                                 analyseDD = true
                             } label: {
                                 Text("Analyse")
-                                .font(defaultFont.bold())
-                                .minimumScaleFactor(0.6)
-                                .foregroundColor(Palette.handTable.contrastText)
+                                    .font(defaultFont.bold())
+                                    .minimumScaleFactor(0.6)
+                                    .foregroundColor(Palette.handTable.contrastText)
                             }
                             Spacer()
                             if let optimumScore = board.optimumScore {
@@ -918,12 +914,13 @@ struct HandViewer: View {
                             }
                             Spacer()
                         }
-                        
-                        Spacer().frame(height: 5)
+                    } else {
+                        Spacer().frame(maxWidth: .infinity, maxHeight: .infinity)
                     }
-                    Spacer().frame(width: 4)
-                }.minimumScaleFactor(0.5).overlay(RoundedRectangle(cornerRadius: 4).stroke(Palette.separator.background,  lineWidth: 2)).lineLimit(1)
-            }
+                    Spacer().frame(height: 5)
+                }
+                Spacer().frame(width: 4)
+            }.minimumScaleFactor(0.5).overlay(RoundedRectangle(cornerRadius: 4).stroke(Palette.separator.background,  lineWidth: 2)).lineLimit(1)
         }
     }
 }

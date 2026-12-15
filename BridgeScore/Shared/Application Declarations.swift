@@ -379,6 +379,16 @@ public enum Seat: Int, EnumPickerType, ContractEnumType, Identifiable {
         }
     }
     
+    init(dds: Int) {
+        switch dds {
+        case 0: self = .north
+        case 1: self = .east
+        case 2: self = .south
+        case 3: self = .west
+        default: self = .unknown
+        }
+    }
+    
     public static var paired: [Seat] {
         [.north, .south, .east, .west]
     }

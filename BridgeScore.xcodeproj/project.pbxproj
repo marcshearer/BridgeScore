@@ -177,6 +177,7 @@
 		B2A7661430CFD0190057BD09 /* Double Dummy.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2A7661330CFD0120057BD09 /* Double Dummy.swift */; };
 		B2A7661630CFD0DF0057BD09 /* DDSKit in Frameworks */ = {isa = PBXBuildFile; productRef = B2A7661530CFD0DF0057BD09 /* DDSKit */; };
 		B2A7661A30D013090057BD09 /* DD Analysis View.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2A7661930D013030057BD09 /* DD Analysis View.swift */; };
+		B2A7661C30D045870057BD09 /* Custom Button.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2A7661B30D045810057BD09 /* Custom Button.swift */; };
 		B2A918932ADABF0B00761B66 /* Analysis Summary View.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2A918922ADABF0B00761B66 /* Analysis Summary View.swift */; };
 		B2AB6ECB2AC2CCA900ED002A /* Analysis.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2AB6ECA2AC2CCA900ED002A /* Analysis.swift */; };
 		B2AC53A82B10CE6E00B07D20 /* Share Scorecard View.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2AC53A72B10CE6E00B07D20 /* Share Scorecard View.swift */; };
@@ -401,6 +402,7 @@
 		B2A724D02FA61BF400C574DC /* Insights Setup View.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Insights Setup View.swift"; sourceTree = "<group>"; };
 		B2A7661330CFD0120057BD09 /* Double Dummy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Double Dummy.swift"; sourceTree = "<group>"; };
 		B2A7661930D013030057BD09 /* DD Analysis View.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "DD Analysis View.swift"; sourceTree = "<group>"; };
+		B2A7661B30D045810057BD09 /* Custom Button.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Custom Button.swift"; sourceTree = "<group>"; };
 		B2A918922ADABF0B00761B66 /* Analysis Summary View.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Analysis Summary View.swift"; sourceTree = "<group>"; };
 		B2AB6ECA2AC2CCA900ED002A /* Analysis.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Analysis.swift; sourceTree = "<group>"; };
 		B2AC53A72B10CE6E00B07D20 /* Share Scorecard View.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Share Scorecard View.swift"; sourceTree = "<group>"; };
@@ -782,6 +784,7 @@
 		B26BCE6D279AEB4C00B73501 /* Main Views */ = {
 			isa = PBXGroup;
 			children = (
+				B2A7661B30D045810057BD09 /* Custom Button.swift */,
 				B26BCE6E279AEB6C00B73501 /* Scorecard List View.swift */,
 				B240141927CCBF2400C3117F /* Scorecard Filter View.swift */,
 				B2633A0D27AC3A460081B258 /* Layout List View.swift */,
@@ -1040,6 +1043,7 @@
 				B26345EB2FBCD43D009377E7 /* Insights Prompt Entry View.swift in Sources */,
 				B26BCE472799AD8900B73501 /* Utility.swift in Sources */,
 				B21CC0BC279FDD3A001AECC1 /* Scorecard Detail View.swift in Sources */,
+				B2A7661C30D045870057BD09 /* Custom Button.swift in Sources */,
 				B2EB3D68279D65CC00D64225 /* Player Managed Object.swift in Sources */,
 				B2CC509E27BE22210050F22C /* Enum Picker.swift in Sources */,
 				B259CCE52F73EEB200AFBCD0 /* Auto Complete.swift in Sources */,

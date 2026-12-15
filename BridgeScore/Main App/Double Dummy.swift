@@ -8,23 +8,34 @@
 import DDSKit
 import SwiftUI
 
-@MainActor
-final class DealAnalysis: ObservableObject {
-    @Published var table: DoubleDummyTable?
-    @Published var par: ParResult?
-    @Published var errorMessage: String?
 
-    private let solver = DoubleDummySolver()
+@MainActor @Observable final class DealAnalysis {
+    var table: [Suit:[Seat: Int]] = [:]
+    var par: ParResult?
+    var errorMessage: String?
+
+    @ObservationIgnored let solver = DoubleDummySolver()
 
     func analyseDeal(pbn: String, vulnerability: DDSVulnerability) async {
         do {
             let result = try await solver.solveAndCalculatePar(pbnDeal: pbn, vulnerability: vulnerability)
-            print("2. Solved! Par:", result.par.scoreNS)
-            self.table = result.table
+            let ddsTable = result.table
+            self.setTable(ddsTable: ddsTable)
             self.par = result.par
         } catch {
-            print("3. Caught error:", error)
             self.errorMessage = error.localizedDescription
         }
+    }
+    
+    func setTable(ddsTable: DDSTable) {
+        var mapped: [Suit:[Seat:Int]] = [:]
+        for ddsStrain in 0...4 {
+            for ddsSeat in 0...3 {
+                let suit = Suit(dds: ddsStrain)
+                let seat = Seat(dds: ddsSeat)
+                mapped[suit, default: [:]][seat] = ddsTable.tricks[ddsStrain][ddsSeat]
+            }
+        }
+        self.table = mapped
     }
 }
