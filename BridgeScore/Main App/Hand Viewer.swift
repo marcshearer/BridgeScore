@@ -92,10 +92,12 @@ import UIKit
         if !deal.hands.isEmpty {
             for hand in deal.hands.values {
                 for card in hand.cards {
-                    if let trick = tricks.first(where: {$0.cards.contains(card)}) {
-                        card.data = trick.trickNumber
+                    if let trickNumber = tricks.firstIndex(where: {$0.cards.contains(card)}) {
+                        let trick = tricks[trickNumber]
+                        let cardNumber = trick.cards.firstIndex(where: {$0 == card})! + 1
+                        card.data = (trickNumber * 4) + cardNumber
                     } else {
-                        card.data = 14
+                        card.data = 52
                     }
                 }
             }
@@ -968,7 +970,7 @@ struct HandViewTrickCount: View {
                         }.frame(width: 100)
                         Text("\(traveller.declarer.pair == .ew ?  trick.nsTricks : trick.trickNumber - trick.nsTricks)")
                         Spacer()
-                    }.debugPrint("\(state.trickNumber) \(state.tricks.count) \(state.tricks[max(0, state.trickNumber - 1)].nsTricks)")
+                    }
                 }
                 Spacer()
             }
@@ -1030,10 +1032,9 @@ struct HandViewOptimum: View {
                             Spacer().frame(height: 30)
                             HStack(spacing: 0) {
                                 Spacer().frame(width: 10)
-                                Text("Par:")
+                                Text("Par:  ")
                                     .foregroundColor(Palette.handTable.contrastText).bold()
-                                Spacer().frame(width: 10)
-                                Text("\(optimumScore.contract.colorCompact)\(Scorecard.madeString(made: optimumScore.made))  \(optimumScore.declarers.map({$0.short}).joined())  ")
+                                Text("\(optimumScore.contract.colorCompact)\(Scorecard.madeString(made: optimumScore.made))  \(optimumScore.declarers.map({$0.short}).joined()) ")
                                 Text("\(String(format: "%+d", (sitting.pair == .ns ? 1 : -1) * optimumScore.nsPoints))")
                                     .foregroundColor(Palette.handTable.contrastText)
                                 Spacer()
