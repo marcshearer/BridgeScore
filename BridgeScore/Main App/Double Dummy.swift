@@ -101,12 +101,6 @@ struct DoubleDummyParContract {
     func evaluatePosition(remainingDeal: Deal, contract: Contract, trickLeader: Seat, cardsOnTable: [Card], optimalOnly: Bool = true) async throws -> DoubleDummyPlayScores {
         let result = try await solver.solveBoard(remainingPBN: remainingDeal.pbn, trump: contract.suit.dds, trickLeader: trickLeader.dds, currentTrick: cardsOnTable.map({$0.dds}), returnAllCards: !optimalOnly)
         let unpackedResult = unpackSolveBoardResults(result)
-        if unpackedResult.tricksByCard.isEmpty {
-            print("  PBN:", remainingDeal.pbn)
-            print("  leader:", trickLeader, "currentTrick:", cardsOnTable)
-            print("  raw count:", result.count, "raw:", result)
-        }
-        print("Finished")
         return unpackedResult
     }
     
@@ -129,7 +123,7 @@ struct DoubleDummyParContract {
     }
 }
 
-struct DoubleDummyPlayScores {
+struct DoubleDummyPlayScores : Hashable {
     let tricksByCard: [Card: Int]
     let bestTricks: Int?
 

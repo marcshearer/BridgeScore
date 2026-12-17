@@ -34,7 +34,8 @@ import UIKit
     }
     
     var onLead : Seat {
-        trickNumber < tricks.count ? tricks[trickNumber].onLead : .unknown
+        get { trickNumber < tricks.count ? tricks[trickNumber].onLead : .unknown }
+        set { }
     }
     
     var claimIsShown: Bool {
@@ -425,23 +426,38 @@ struct HandViewHand: View {
     @Binding var sitting: Seat
     @State var player: SeatPlayer
     @Binding var rotated: Int
+    var background: PaletteColor = Palette.handCards
+    var inDoubleDummy: Bool = false
     
     var body: some View {
         ZStack {
-            Rectangle().fill(Palette.handCards.background).cornerRadius(6)
+            Rectangle().fill(background.background).cornerRadius(6)
             VStack {
                 ZStack {
                     Rectangle().fill(Palette.handPlayer.background).frame(height: 50)
                     HStack{
                         Spacer().frame(width: 10)
-                        Text(actualPlayer.short).font(.title).bold().foregroundColor(Palette.handPlayer.text)
-                        Spacer().frame(width: 10)
-                        Text(name).font(.title).minimumScaleFactor(0.2).lineLimit(1).foregroundColor(Palette.handPlayer.contrastText)
-                        Spacer()
+                        if actualPlayer == .unknown {
+                            Spacer().frame(width: 40)
+                            LeadingText("Complete")
+                                .foregroundColor(Palette.handPlayer.contrastText)
+                                .font(.title)
+                        } else {
+                            Text(actualPlayer.short)
+                                .font(.title).bold()
+                                .foregroundColor(Palette.handPlayer.text)
+                                .frame(width: 30)
+                            Spacer().frame(width: 10)
+                            Text(name).font(.title)
+                                .minimumScaleFactor(0.2)
+                                .lineLimit(1)
+                                .foregroundColor(Palette.handPlayer.contrastText)
+                            Spacer()
+                        }
                     }
                 }
                 ForEach((Suit.realSuits).reversed(), id: \.self) { suit in
-                    HandViewSuit(state: state, board: $board, traveller: $traveller, suit: suit, sitting: $sitting, rotated: $rotated, player: player)
+                    HandViewSuit(state: state, board: $board, traveller: $traveller, suit: suit, sitting: $sitting, rotated: $rotated, player: player, background: background, inDoubleDummy: inDoubleDummy)
                 }
                 Spacer()
                 
@@ -479,23 +495,40 @@ struct HandViewSuit: View {
     @Binding var sitting: Seat
     @Binding var rotated: Int
     @State var player: SeatPlayer
+    var background: PaletteColor = Palette.handCards
+    var inDoubleDummy: Bool = false
     
     var body: some View {
         VStack {
+            let playScore = (inDoubleDummy && state.trickNumber < state.tricks.count ?
+                             state.tricks[state.trickNumber].playScores[0] : nil)
             Spacer().frame(height: 4)
             HStack(spacing: 2) {
                 Spacer().frame(width: 4)
-                Text(suit.colorString).font(.title2).minimumScaleFactor(0.2).frame(minWidth: 24)
-                Spacer().frame(width: 1)
-                if let cards = state.deal.hands[sitting.seatPlayer(player).offset(by: rotated)]?.xrefSuit[suit]?.cards {
-                    if cards.reduce(false, {$0 || visible($1)}) {
-                        ForEach(0..<cards.count, id: \.self) { index in
-                            if visible(cards[index]) {
-                                Text(cards[index].rankString).font(.title2).minimumScaleFactor(0.2)
+                if !inDoubleDummy || state.trickNumber != 13 {
+                    Text(suit.colorString).font(.title2).minimumScaleFactor(0.2).frame(minWidth: 24)
+                    Spacer().frame(width: 1)
+                    if let cards = state.deal.hands[sitting.seatPlayer(player).offset(by: rotated)]?.xrefSuit[suit]?.cards {
+                        if cards.reduce(false, {$0 || visible($1)}) {
+                            ForEach(0..<cards.count, id: \.self) { index in
+                                if visible(cards[index]) {
+                                    let isOptimal = playScore?.isOptimal(cards[index]) ?? false
+                                    Text(cards[index].rankString)
+                                        .if(isOptimal) { view in
+                                            view
+                                                .frame(width:30)
+                                                .palette(.banner)
+                                                .cornerRadius(20)
+                                        }
+                                        .font(.title2)
+                                        .minimumScaleFactor(0.2)
+                                        .id(playScore)
+                                        .id(state.ddChangeId)
+                                }
                             }
+                        } else {
+                            Text("A").font(.title2).minimumScaleFactor(0.2).foregroundColor(.clear)
                         }
-                    } else {
-                        Text("A").font(.title2).minimumScaleFactor(0.2).foregroundColor(.clear)
                     }
                 }
                 Spacer()
@@ -600,6 +633,7 @@ struct HandViewPlayerBar: View {
     @Binding var board: BoardViewModel
     @Binding var traveller: TravellerViewModel
     @State var sliderValue = 0.0
+    var inDoubleDummy = false
     
     var body: some View {
         VStack {

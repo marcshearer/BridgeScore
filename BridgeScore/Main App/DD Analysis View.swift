@@ -27,6 +27,7 @@ struct DDAnalysisView : View {
     let state: HandState
     @Binding var board: BoardViewModel
     @Binding var traveller: TravellerViewModel
+    @FocusState var focused: Bool
     var completion: ()->()
     
     @State var sitting: Seat = .unknown
@@ -44,7 +45,7 @@ struct DDAnalysisView : View {
                     DDAnalysisDivergedView(state: state, diverged: diverged)
                 }
                 Spacer().frame(height: 40)
-                DDAnalysisHandView(state: state, traveller: $traveller)
+                DDAnalysisHandView(state: state, board: $board, traveller: $traveller)
                 Spacer().frame(height: 30)
                 DDAnalysisPlayerView(state: state, board: $board, traveller: $traveller)
                 Spacer()
@@ -54,12 +55,19 @@ struct DDAnalysisView : View {
                         completion()
                         state.doubleDummy = false
                     }
+                    .focused($focused, equals: true)
+                    .focusable()
+                    .focusEffectDisabled(false)
+                    .onKeyPress(.escape) {
+                        .handled
+                    }
                     Spacer()
                 }
                 Spacer().frame(height: 60)
             }
         }
         .task {
+            focused = true
             state.doubleDummy = true
             state.contract.copy(from: traveller.contract)
             state.declarer = traveller.declarer
@@ -97,7 +105,6 @@ struct DDAnalysisView : View {
         state.trickNumber = 0
         let deal = Deal(cards: board.hand, playData: traveller.playData)
         var onLead = state.declarer.leftOpponent
-        print("initial lead \(onLead.string)")
         var lastTrick: Trick? = nil
         
         for trickNumber in 0...12 {
@@ -116,13 +123,9 @@ struct DDAnalysisView : View {
             for cardNumber in 0...3 {
                 try Task.checkCancellation()
                 
-                print("Before: \(trickNumber) \(cardNumber) \(state.contract.compact)")
                 // Check projected scores for each card left in deal
                 let playScores: DoubleDummyPlayScores = try await analysis.evaluatePosition(remainingDeal: deal, contract: state.contract, trickLeader: onLead, cardsOnTable: Array(trick.cards.prefix(cardNumber)))
-                print("After: \(trickNumber) \(cardNumber) \(state.contract.compact)")
-                print("\(playScores)")
-                print("\(deal.pbn)")
-                
+                trick.playScores[cardNumber] = playScores
                 
                 // Calculate next card - start with any optimal card
                 var card = playScores.anyOptimal!
@@ -136,7 +139,6 @@ struct DDAnalysisView : View {
                         state.diverged = DDDiverged(trick: trickNumber, card: cardNumber, actualPlayed: nextCard, doubleDummyPlayed: card)
                     }
                 }
-                print("Card played: \(card.compact) by \(onLead.offset(by: cardNumber))")
                 
                 // Set the trick number on the card - to avoid it being referenced before it is ready
                 card.data = trickNumber
@@ -155,9 +157,7 @@ struct DDAnalysisView : View {
                 if cardNumber == 3 {
                     trick.updateWinner(trumps: state.contract.suit, onLead: onLead)
                     trick.nsTricks = (lastTrick?.nsTricks ?? 0) + (trick.winner.pair == .ns ? 1 : 0)
-                    print("NS tricks: \(trick.nsTricks)")
                     onLead = trick.winner
-                    print("New lead: \(onLead.string)")
 
                     // Finally update last trick
                     lastTrick = trick
@@ -224,89 +224,21 @@ struct DDAnalysisDivergedView : View {
 
 struct DDAnalysisHandView : View {
     let state: HandState
+    @Binding var board: BoardViewModel
     @Binding var traveller: TravellerViewModel
+    @State var rotated: Int = 0
     
     var body: some View {
         DDAnalysisWrapperView {
-            VStack {
-                HStack{
-                    if state.onLead == .unknown {
-                        CenteredText("Complete").font(.title).bold()
-                            .foregroundColor(Palette.handPlayer.contrastText)
-                    } else {
-                        Spacer().frame(width: 10)
-                        Text(state.onLead.short).font(.title).bold()
-                            .foregroundColor(Palette.handPlayer.text)
-                        Spacer().frame(width: 10)
-                        Text(name).font(.title)
-                            .minimumScaleFactor(0.2).lineLimit(1)
-                            .foregroundColor(Palette.handPlayer.contrastText)
-                        Spacer()
-                    }
-                }
-                .frame(height: 50)
-                .background(Palette.handPlayer.background)
-                ForEach((Suit.realSuits).reversed(), id: \.self) { suit in
-                    DDAnalysisHandSuitView(state: state, traveller: $traveller, suit: suit)
-                }
-                Spacer()
+            HStack(spacing: 0) {
+                @Bindable var bindableState = state
+                HandViewHand(state: state, board: $board, traveller: $traveller, sitting: $bindableState.onLead, player: .player, rotated: $rotated, background: Palette.handTable, inDoubleDummy: true)
             }
         }
         .frame(width: 300, height: 250)
     }
-       
-    var name: String {
-        var name = "Unknown"
-        if let ranking = traveller.ranking(seat: state.onLead) {
-            name = (ranking.players[state.onLead] ?? name)
-            if Scorecard.current.scorecard?.importSource == .bbo {
-                if let realName = MasterData.shared.realName(bboName: name) {
-                    name = realName
-                }
-            }
-        }
-        return name
-    }
 }
 
-struct DDAnalysisHandSuitView: View {
-    let state: HandState
-    @Binding var traveller: TravellerViewModel
-    @State var suit: Suit
-    
-    var body: some View {
-        VStack {
-            Spacer().frame(height: 4)
-            HStack(spacing: 2) {
-                Spacer().frame(width: 4)
-                if state.trickNumber < state.tricks.count {
-                    Text(suit.colorString).font(.title2).minimumScaleFactor(0.2).frame(minWidth: 24)
-                    Spacer().frame(width: 1)
-                    if let cards = state.deal.hands[state.onLead]?.xrefSuit[suit]?.cards {
-                        if cards.reduce(false, {$0 || visible($1)}) {
-                            ForEach(0..<cards.count, id: \.self) { index in
-                                if visible(cards[index]) {
-                                    Text(cards[index].rankString).font(.title2).minimumScaleFactor(0.2)
-                                }
-                            }
-                        } else {
-                            Text("A").font(.title2).minimumScaleFactor(0.2).foregroundColor(.clear)
-                        }
-                    }
-                }
-                Spacer()
-            }
-        }
-    }
-    
-    func visible(_ card: Card) -> Bool {
-        if let cardTrick = card.data as? Int, state.trickNumber < state.tricks.count {
-            return state.trickNumber < cardTrick || (state.trickNumber == cardTrick && !state.visible[state.onLead.rawValue - 1])
-        } else {
-            return true
-        }
-    }
-}
 
 struct DDAnalysisPlayerView : View {
     let state: HandState
@@ -315,7 +247,7 @@ struct DDAnalysisPlayerView : View {
     
     var body: some View {
         DDAnalysisWrapperView {
-            HandViewPlayerBar(state: state, board: $board, traveller: $traveller)
+            HandViewPlayerBar(state: state, board: $board, traveller: $traveller, inDoubleDummy: true)
         }
         .frame(height: 50)
     }

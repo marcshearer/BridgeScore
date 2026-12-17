@@ -512,6 +512,7 @@ class Trick : CustomStringConvertible, CustomDebugStringConvertible {
     var cards: [Card]
     var winner: Seat
     var nsTricks: Int
+    var playScores: [Int:DoubleDummyPlayScores] = [:]
     
     init(trick: Int, lead: Seat, cards: [Card], winner: Seat, nsTricks: Int) {
         self.trickNumber = trick

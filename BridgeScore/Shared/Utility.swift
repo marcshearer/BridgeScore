@@ -27,19 +27,23 @@ class Utility {
         DispatchQueue.main.async(qos: qos, execute: execute)
     }
     
-    class func executeAfter(_ message: String="Utility", delay: Double, suppressDebug: Bool = false, qos: DispatchQoS = .userInteractive, completion: (()->())?) {
-        if false && !suppressDebug {
-            Utility.debugMessage(message, "Queing closure after \(delay)", mainThread: false)
-        }
-        DispatchQueue.main.asyncAfter(deadline: DispatchTime.now() + delay, qos: qos, execute: {
+    class func executeAfter(_ message: String="Utility", delay: Double, suppressDebug: Bool = false, qos: DispatchQoS = .userInteractive, if condition: Bool = true, completion: (()->())?) {
+        if condition {
             if false && !suppressDebug {
-                Utility.debugMessage(message, "About to execute delayed closure", mainThread: false)
+                Utility.debugMessage(message, "Queing closure after \(delay)", mainThread: false)
             }
-            completion?()
-            if false && !suppressDebug {
+            DispatchQueue.main.asyncAfter(deadline: DispatchTime.now() + delay, qos: qos, execute: {
+                if false && !suppressDebug {
+                    Utility.debugMessage(message, "About to execute delayed closure", mainThread: false)
+                }
+                completion?()
+                if false && !suppressDebug {
                     Utility.debugMessage(message, "Delayed closure executed", mainThread: false)
-            }
-        })
+                }
+            })
+        } else {
+            completion?()
+        }
     }
     
     // MARK : Random number generator =======================================================================

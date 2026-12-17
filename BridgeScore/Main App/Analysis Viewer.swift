@@ -179,6 +179,7 @@ struct AnalysisViewer: View {
                         }
                     }
                 }
+                .interactiveDismissDisabled()
                 .background(Palette.windowBackground.background)
                 .cornerRadius(10)
                 .frame(width: frame.width)
