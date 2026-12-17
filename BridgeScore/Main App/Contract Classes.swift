@@ -6,6 +6,7 @@
 //
 
 import SwiftUI
+import DDSKit
 
 enum ContractElement: Int {
     case level = 0
@@ -152,14 +153,13 @@ public enum Suit: Int, ContractEnumType, Equatable, Comparable, Identifiable, Ha
         }
     }
     
-    init(dds: Int) {
+    init(dds: DDSStrain) {
         switch dds {
-        case 0: self = .spades
-        case 1: self = .hearts
-        case 2: self = .diamonds
-        case 3: self = .clubs
-        case 4: self = .noTrumps
-        default: self = .blank
+        case .spades: self = .spades
+        case .hearts: self = .hearts
+        case .diamonds: self = .diamonds
+        case .clubs: self = .clubs
+        case .noTrump: self = .noTrumps
         }
     }
     
@@ -243,6 +243,17 @@ public enum Suit: Int, ContractEnumType, Equatable, Comparable, Identifiable, Ha
             return "Spade"
         case .noTrumps:
             return "No Trump"
+        }
+    }
+    
+    var dds: DDSStrain {
+        switch self {
+        case .spades: .spades
+        case .hearts: .hearts
+        case .diamonds: .diamonds
+        case .clubs: .clubs
+        case .noTrumps: .noTrump
+        default: fatalError("Invalid suit")
         }
     }
     
@@ -718,22 +729,22 @@ infix operator >+: ComparisonPrecedence
     public var tricks: Int { level == .passout ? 0 : Values.trickOffset + level.rawValue }
 }
 
-public class OptimumScore: Equatable {
+public class OptimumScore: Equatable, Hashable {
     public var contract: Contract
-    public var declarer: Pair
+    public var declarers: [Seat]
     public var made: Int
     public var nsPoints: Int
     
-    init(contract: Contract, declarer: Pair, made: Int, nsPoints: Int) {
+    init(contract: Contract, declarers: [Seat], made: Int, nsPoints: Int) {
         self.contract = contract
-        self.declarer = declarer
+        self.declarers = declarers
         self.made = made
         self.nsPoints = nsPoints
     }
     
     init?(string: String, vulnerability: Vulnerability) {
         var contract: Contract?
-        var declarer: Pair?
+        var declarers: [Seat] = []
         var made: Int?
         var nsPoints: Int?
         
@@ -747,21 +758,21 @@ public class OptimumScore: Equatable {
             if declarerContractStrings.count >= 2 {
                 let declarerString = declarerContractStrings.first!
                 let contractString = declarerContractStrings.last!.components(separatedBy: "=").first!.components(separatedBy: "+").first!.components(separatedBy: "-").first!
-                declarer = Pair(string: declarerString)
-                if declarer != .unknown {
+                declarers = Pair(string: declarerString).seats
+                if !declarers.isEmpty {
                     contract = Contract(string: contractString)
                     if contract?.level != .blank {
                         nsPoints = Int(nsPointsString)
                         if nsPoints != nil {
-                            made = Scorecard.made(contract: contract!, vulnerability: vulnerability, declarer: declarer!.seats.first!, points: (declarer! == .ns ? nsPoints! : -nsPoints!))
+                            made = Scorecard.made(contract: contract!, vulnerability: vulnerability, declarer: declarers.first!, points: (declarers.contains(.north) ? nsPoints! : -nsPoints!))
                         }
                     }
                 }
             }
         }
-        if let contract = contract, let declarer = declarer, let made = made, let nsPoints = nsPoints {
+        if let contract = contract, !declarers.isEmpty, let made = made, let nsPoints = nsPoints {
             self.contract = contract
-            self.declarer = declarer
+            self.declarers = declarers
             self.made = made
             self.nsPoints = nsPoints
         } else {
@@ -769,8 +780,14 @@ public class OptimumScore: Equatable {
         }
     }
     
+    public func hash(into hasher: inout Hasher) {
+            hasher.combine(contract)
+            hasher.combine(declarers)
+            hasher.combine(made)
+            hasher.combine(nsPoints)
+        }
     
     public static func == (lhs: OptimumScore, rhs: OptimumScore) -> Bool {
-        lhs.contract == rhs.contract && lhs.declarer == rhs.declarer && lhs.made == rhs.made && lhs.nsPoints == rhs.nsPoints
+        lhs.contract == rhs.contract && lhs.declarers == rhs.declarers && lhs.made == rhs.made && lhs.nsPoints == rhs.nsPoints
     }
 }

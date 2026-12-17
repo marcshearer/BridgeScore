@@ -116,20 +116,6 @@ public enum Responsible: Int, EnumPickerType, Identifiable {
 }
 
 extension Pair {
-    var seats: [Seat] {
-        switch self {
-        case .ns:
-            return [.north, .south]
-        case .ew:
-            return [.east, .west]
-        default:
-            return []
-        }
-    }
-    
-    var first: Seat {
-        return seats.first!
-    }
     
     public func offset(by pairType: PairType) -> Pair {
         pairType == .we ? self : self.other
@@ -351,51 +337,7 @@ protocol EnumPickerType : CaseIterable, Equatable {
     init?(rawValue: Int)
 }
 
-public enum Seat: Int, EnumPickerType, ContractEnumType, Identifiable {
-    case unknown = 0
-    case north = 1
-    case east = 2
-    case south = 3
-    case west = 4
-    
-    public var id: Self { self }
-    
-    public var show: String { short }
-    
-    public var imageName: String? { nil }
-    
-    init(string: String) {
-        switch string.uppercased() {
-        case "N":
-            self = .north
-        case "E":
-            self = .east
-        case "S":
-            self = .south
-        case "W":
-            self = .west
-        default:
-            self = .unknown
-        }
-    }
-    
-    init(dds: Int) {
-        switch dds {
-        case 0: self = .north
-        case 1: self = .east
-        case 2: self = .south
-        case 3: self = .west
-        default: self = .unknown
-        }
-    }
-    
-    public static var paired: [Seat] {
-        [.north, .south, .east, .west]
-    }
-    
-    public static func dealer(board: Int) -> Seat {
-        return Seat(rawValue: ((board - 1) % 4) + 1) ?? .unknown
-    }
+extension Seat : EnumPickerType, ContractEnumType {
     
     public func seatPlayer(_ seatPlayer: SeatPlayer) -> Seat {
         return self.offset(by: seatPlayer.rawValue)
@@ -405,66 +347,23 @@ public enum Seat: Int, EnumPickerType, ContractEnumType, Identifiable {
         return SeatPlayer(rawValue: offset(to: seat))!
     }
     
-    public var string: String {
-        switch self {
-        case .unknown:
-            ""
-        default:
-            "\(self)".capitalized
+    init(dds: DDSSeat) {
+        switch dds {
+        case .north: self = .north
+        case .east: self = .east
+        case .south: self = .south
+        case .west: self = .west
         }
     }
     
-    public var button: String {
-        return string
-    }
-    
-    public var pair: Pair {
+    var dds: DDSSeat {
         switch self {
-        case .north, .south:
-            return .ns
-        case .east, .west:
-            return .ew
-        default:
-            return .unknown
+        case .north: .north
+        case .east: .east
+        case .south: .south
+        case .west: .west
+        default: fatalError("Invalid seat")
         }
-    }
-    
-    var equivalent: Seat {
-        Seat(rawValue: ((6 - self.rawValue) % 4) + 1)!
-    }
-    
-    func offset(by offset: Int) -> Seat {
-        return Seat(rawValue: (((self.rawValue + offset - 1) % 4) + 1))!
-    }
-    
-    func offsetNsEw(by offset: Int) -> Seat {
-        let seats: [Seat] = [.north, .south, .east, .west]
-        let current = seats.firstIndex(where: {$0 == self})!
-        return seats[(current + offset) % 4]
-    }
-    
-    func offset(to seat: Seat) -> Int {
-        return (seat.rawValue + 4 - self.rawValue) % 4
-    }
-    
-    static public var validCases: [Seat] {
-        return Seat.allCases.filter{$0 != .unknown}
-    }
-    
-    public var partner: Seat {
-        return (self == .unknown ? .unknown : Seat(rawValue: ((self.rawValue + 1) % 4) + 1)!)
-    }
-    
-    public var leftOpponent : Seat {
-        (self == .unknown ? .unknown : Seat(rawValue: ((self.rawValue) % 4) + 1)!)
-    }
-
-    public var rightOpponent : Seat {
-        (self == .unknown ? .unknown : Seat(rawValue: ((self.rawValue + 2) % 4) + 1)!)
-    }
-    
-    public var opponents : [Seat] {
-        return [leftOpponent, rightOpponent]
     }
     
     public var versus: [Seat] {
@@ -472,32 +371,6 @@ public enum Seat: Int, EnumPickerType, ContractEnumType, Identifiable {
             return [partner] + opponents
         } else {
             return opponents
-        }
-    }
-    
-    public var short: String {
-        if self == .unknown {
-            return ""
-        }
-        return string.left(1)
-    }
-    
-    public func player(sitting: Seat) -> String {
-        switch self {
-        case sitting:
-            if sitting == .unknown {
-                return ""
-            } else {
-                return "Self"
-            }
-        case sitting.partner:
-            return "Partner"
-        case sitting.leftOpponent:
-            return "Left"
-        case sitting.rightOpponent:
-            return "Right"
-        default:
-            return ""
         }
     }
 }

@@ -76,6 +76,7 @@ class AnalysisData : ObservableObject, Identifiable {
 struct AnalysisViewer: View {
     @Environment(\.presentationMode) var presentationMode: Binding<PresentationMode>
     let scorecard = Scorecard.current.scorecard!
+    @State var state = HandState()
     @State var board: BoardViewModel
     @State var traveller: TravellerViewModel
     @State var handTraveller: TravellerViewModel
@@ -83,7 +84,6 @@ struct AnalysisViewer: View {
     @State var sitting: Seat
     @State var rotated: Int = 0
     @StateObject var analysisData: AnalysisData
-    @State var bidAnnounce = ""
     @State var summaryMode = true
     @State var stopEdit = false
     @State var formatInt: Int
@@ -95,7 +95,7 @@ struct AnalysisViewer: View {
     @State var editBidding: Bool = false
     var canEditBidding: Binding<Bool> { Binding { traveller.rankingNumber == handTraveller.rankingNumber } set: { (_) in } }
     @State var analyseDD: Bool = false
-    @State var showOptimum: Bool = true
+    @State var allowDDAnalysis: Bool = true
     @StateObject var bids = Auction()
     
     init(board: BoardViewModel, traveller: TravellerViewModel, sitting: Seat, frame: CGRect, initialYOffset: CGFloat, dismissView: Binding<Bool>) {
@@ -117,7 +117,7 @@ struct AnalysisViewer: View {
             HStack {
                 Spacer().layoutPriority(999)
                 ZStack {
-                    AnalysisBanner(nextTraveller: nextTraveller, updateOptions: updateAnalysisData, board: $board, traveller: $traveller, handTraveller: $handTraveller, sitting: $sitting, rotated: $rotated, initialSitting: $initialSitting, bidAnnounce: $bidAnnounce, summaryMode: $summaryMode, stopEdit: $stopEdit, responsiblePicker: $responsiblePicker, dismissView: $dismissView)
+                    AnalysisBanner(state: state, nextTraveller: nextTraveller, updateOptions: updateAnalysisData, board: $board, traveller: $traveller, handTraveller: $handTraveller, sitting: $sitting, rotated: $rotated, initialSitting: $initialSitting, summaryMode: $summaryMode, stopEdit: $stopEdit, responsiblePicker: $responsiblePicker, dismissView: $dismissView)
                         .zIndex(3)
                     VStack {
                         Spacer().frame(height: 88)
@@ -126,7 +126,7 @@ struct AnalysisViewer: View {
                                 HStack(spacing: 0) {
                                     Spacer().frame(width: 8)
                                     let handWidth = bodyGeometry.size.height * 0.8
-                                    HandViewer(board: $board, traveller: $handTraveller, bids: bids, sitting: $sitting, rotated: $rotated, bidAnnounce: $bidAnnounce, stopEdit: $stopEdit, editBidding: $editBidding, canEditBidding: canEditBidding, analyseDD: $analyseDD, showOptimum: $showOptimum)
+                                    HandViewer(state: state, board: $board, traveller: $handTraveller, bids: bids, sitting: $sitting, rotated: $rotated, stopEdit: $stopEdit, editBidding: $editBidding, canEditBidding: canEditBidding, analyseDD: $analyseDD, allowDDAnalysis: $allowDDAnalysis, showOptimal: true)
                                         .cornerRadius(analysisCornerSize)
                                         .ignoresSafeArea(.keyboard)
                                         .frame(width: handWidth)
@@ -157,16 +157,17 @@ struct AnalysisViewer: View {
                                             bids.set(from: traveller.playData, sitting: sitting, dealer: board.dealer)
                                             bids.set(inEditMode: false)
                                         }) {
-                                            ShowEditBidding(bids: bids, board: $board, traveller: $traveller, sitting: $sitting, dealer: board.dealer, boardNumber: $board.boardNumber, bidAnnounce: $bidAnnounce, frames: getFrames(bodyGeometry: bodyGeometry, analysisGeometry: analysisGeometry))
+                                            ShowEditBidding(state: state, bids: bids, board: $board, traveller: $traveller, sitting: $sitting, dealer: board.dealer, boardNumber: $board.boardNumber, frames: getFrames(bodyGeometry: bodyGeometry, analysisGeometry: analysisGeometry))
                                                 .edgesIgnoringSafeArea(.all)
                                                 .focusable(false)
                                                 .presentationBackground(.clear)
                                         }
                                         .fullScreenCover(isPresented: $analyseDD, onDismiss: {
                                             // Backstop in case handler not called - e.g. escape from TextView
-                                            showOptimum = true
+                                            allowDDAnalysis = true
+                                            state.update(from: traveller)
                                         }) {
-                                            ShowDDAnalysis(board: $board, traveller: $traveller, showOptimum: $showOptimum, frames: getFrames(bodyGeometry: bodyGeometry, analysisGeometry: analysisGeometry))
+                                            ShowDDAnalysis(state: state, board: $board, traveller: $handTraveller, allowDDAnalysis: $allowDDAnalysis, frames: getFrames(bodyGeometry: bodyGeometry, analysisGeometry: analysisGeometry))
                                                 .edgesIgnoringSafeArea(.all)
                                                 .focusable(false)
                                                 .presentationBackground(.clear)
@@ -232,23 +233,28 @@ struct AnalysisViewer: View {
     }
     
     struct ShowEditBidding : View {
+        let state: HandState
         @ObservedObject var bids: Auction
         @Binding var board: BoardViewModel
         @Binding var traveller: TravellerViewModel
         @Binding var sitting: Seat
         @State var dealer: Seat
         @Binding var boardNumber: Int
-        @Binding var bidAnnounce: String
         @State private var isVisible = false
         var frames: (frame: CGRect, bannerFrame: CGRect)
         
         var body: some View {
             AnalysisRightHandView(isVisible: $isVisible, frame: frames.frame, bannerFrame: frames.bannerFrame) {
-                BiddingEditorView(bids: bids, traveller: $traveller, sitting: $sitting, dealer: dealer, boardNumber: $boardNumber, bidAnnounce: $bidAnnounce, cancelEdit: { update in
+                BiddingEditorView(state: state, bids: bids, traveller: $traveller, sitting: $sitting, dealer: dealer, boardNumber: $boardNumber, cancelEdit: { update in
                     isVisible = false
                     if update {
                         bids.set(inEditMode: false)
-                        traveller.playData = bids.playData
+                        if bids.playData.split(separator: "|").count > 1 {
+                            traveller.playData = bids.playData
+                            if traveller.playData.split(separator: "|").count > 1 {
+                                traveller.playData = ""
+                            }
+                        }
                     } else {
                         bids.set(from: traveller.playData, sitting: sitting, dealer: board.dealer)
                         bids.set(inEditMode: false)
@@ -259,21 +265,23 @@ struct AnalysisViewer: View {
     }
     
     struct ShowDDAnalysis : View {
+        let state: HandState
         @Binding var board: BoardViewModel
         @Binding var traveller: TravellerViewModel
-        @Binding var showOptimum: Bool
+        @Binding var allowDDAnalysis: Bool
         
         @State private var isVisible = false
         var frames: (frame: CGRect, bannerFrame: CGRect)
         
         var body: some View {
             AnalysisRightHandView(isVisible: $isVisible, frame: frames.frame, bannerFrame: frames.bannerFrame) {
-                DDAnalysisView(board: $board, traveller: $traveller) {
+                DDAnalysisView(state: state, board: $board, traveller: $traveller) {
                     isVisible = false
-                    showOptimum = true
+                    allowDDAnalysis = true
+                    state.update(from: traveller)
                 }
                 .onChange(of: isVisible, initial: true) {
-                    showOptimum = !isVisible
+                    allowDDAnalysis = !isVisible
                 }
             }
         }
@@ -348,6 +356,7 @@ struct AnalysisViewer: View {
     struct AnalysisBanner : View {
         @Environment(\.presentationMode) var presentationMode: Binding<PresentationMode>
         let scorecard = Scorecard.current.scorecard!
+        let state: HandState
         @State var nextTraveller: (Int)->()
         @State var updateOptions: ()->()
         @Binding var board: BoardViewModel
@@ -356,7 +365,6 @@ struct AnalysisViewer: View {
         @Binding var sitting: Seat
         @Binding var rotated: Int
         @Binding var initialSitting: Seat
-        @Binding var bidAnnounce: String
         @Binding var summaryMode: Bool
         @Binding var stopEdit: Bool
         @Binding var responsiblePicker: Bool
@@ -431,7 +439,7 @@ struct AnalysisViewer: View {
                                     .opacity(0.7)
                                 }
                                 Spacer().frame(width: 50)
-                                ButtonBar(nextTraveller: nextTraveller, otherTable: otherTable, save: save, board: $board, traveller: $handTraveller, sitting: $sitting, initialSitting: initialSitting, bidAnnounce: $bidAnnounce, summaryMode: $summaryMode, dismissView: $dismissView)
+                                ButtonBar(state: state, nextTraveller: nextTraveller, otherTable: otherTable, save: save, board: $board, traveller: $handTraveller, sitting: $sitting, initialSitting: initialSitting, summaryMode: $summaryMode, dismissView: $dismissView)
                                 Spacer().frame(width: 20)
                             }
                             .font(bannerFont).foregroundColor(Palette.banner.text)
@@ -523,7 +531,7 @@ struct AnalysisViewer: View {
                 traveller = newTraveller
                 handTraveller = newTraveller
                 stopEdit = true
-                bidAnnounce = ""
+                state.bidAnnounce = ""
                 summaryMode = true
                 break
             }
@@ -682,6 +690,7 @@ struct AnalysisViewer: View {
     struct ButtonBar: View{
         @Environment(\.presentationMode) var presentationMode: Binding<PresentationMode>
         let scorecard = Scorecard.current.scorecard!
+        let state: HandState
         @State var nextTraveller: (Int)->()
         @State var otherTable: ()->()
         @State var save: ()->()
@@ -689,7 +698,6 @@ struct AnalysisViewer: View {
         @Binding var traveller: TravellerViewModel
         @Binding var sitting: Seat
         @State var initialSitting: Seat
-        @Binding var bidAnnounce: String
         @Binding var summaryMode: Bool
         @Binding var dismissView: Bool
         

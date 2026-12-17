@@ -17,13 +17,12 @@ enum BiddingId {
 }
 
 struct BiddingEditorView: View {
+    let state: HandState
     @ObservedObject var bids: Auction
     @Binding var traveller: TravellerViewModel
     @Binding var sitting: Seat
     @State var dealer: Seat
     @Binding var boardNumber: Int
-    @Binding var bidAnnounce: String
-    @State var showClaim: Bool = false
     @State var editBidding: Bool = false
     var cancelEdit: ((Bool)->())
     @Namespace private var biddingViewerNameSpace
@@ -39,7 +38,7 @@ struct BiddingEditorView: View {
                         Spacer().frame(height: 20).layoutPriority(2)
                         Spacer()
                         
-                        BiddingViewer(bids: bids, focusedField: $focusedField, sitting: $sitting, boardNumber: $boardNumber, bidAnnounce: $bidAnnounce, showClaim: $showClaim, editBidding: $editBidding, canEditBidding: Binding.constant(false), cancelEdit: cancelEdit)
+                        BiddingViewer(state: state, bids: bids, focusedField: $focusedField, sitting: $sitting, boardNumber: $boardNumber, editBidding: $editBidding, canEditBidding: Binding.constant(false), cancelEdit: cancelEdit)
                             .matchedGeometryEffect(id: BiddingId.biddingViewer, in: biddingViewerNameSpace, anchor: .topTrailing, isSource: true)
                             .frame(width: 300)
                             .frame(maxHeight: 260)

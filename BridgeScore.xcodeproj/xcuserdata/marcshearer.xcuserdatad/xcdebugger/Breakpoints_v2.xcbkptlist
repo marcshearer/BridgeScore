@@ -7,17 +7,47 @@
       <BreakpointProxy
          BreakpointExtensionID = "Xcode.Breakpoint.FileBreakpoint">
          <BreakpointContent
-            uuid = "B4B18872-5710-4D32-9416-A214970203C1"
-            shouldBeEnabled = "No"
+            uuid = "99794B1C-618C-419B-AFC5-843BBB8931D6"
+            shouldBeEnabled = "Yes"
             ignoreCount = "0"
             continueAfterRunningActions = "No"
-            filePath = "BridgeScore/Main App/Double Dummy.swift"
+            filePath = "BridgeScore/Main App/Master Data.swift"
             startingColumnNumber = "9223372036854775807"
             endingColumnNumber = "9223372036854775807"
-            startingLineNumber = "24"
-            endingLineNumber = "24"
-            landmarkName = "analyseDeal(pbn:vulnerability:)"
+            startingLineNumber = "40"
+            endingLineNumber = "40"
+            landmarkName = "load()"
             landmarkType = "7">
+            <Locations>
+               <Location
+                  uuid = "99794B1C-618C-419B-AFC5-843BBB8931D6 - e2483cbb0c6b3d93"
+                  shouldBeEnabled = "Yes"
+                  ignoreCount = "0"
+                  continueAfterRunningActions = "No"
+                  symbolName = "Bridge_Score.MasterData.load() -&gt; ()"
+                  moduleName = "Bridge Score.debug.dylib"
+                  usesParentBreakpointCondition = "Yes"
+                  urlString = "file:///Users/marcshearer/Documents/Xcode%20projects/BridgeScore/BridgeScore/Main%20App/Master%20Data.swift"
+                  startingColumnNumber = "9223372036854775807"
+                  endingColumnNumber = "9223372036854775807"
+                  startingLineNumber = "40"
+                  endingLineNumber = "40">
+               </Location>
+               <Location
+                  uuid = "99794B1C-618C-419B-AFC5-843BBB8931D6 - bc1d2085e4988f1e"
+                  shouldBeEnabled = "Yes"
+                  ignoreCount = "0"
+                  continueAfterRunningActions = "No"
+                  symbolName = "closure #1 () -&gt; () in Bridge_Score.MasterData.load() -&gt; ()"
+                  moduleName = "Bridge Score.debug.dylib"
+                  usesParentBreakpointCondition = "Yes"
+                  urlString = "file:///Users/marcshearer/Documents/Xcode%20projects/BridgeScore/BridgeScore/Main%20App/Master%20Data.swift"
+                  startingColumnNumber = "9223372036854775807"
+                  endingColumnNumber = "9223372036854775807"
+                  startingLineNumber = "41"
+                  endingLineNumber = "41">
+               </Location>
+            </Locations>
          </BreakpointContent>
       </BreakpointProxy>
    </Breakpoints>

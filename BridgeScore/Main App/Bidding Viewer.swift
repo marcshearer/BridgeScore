@@ -394,12 +394,11 @@ class Auction: ObservableObject, Equatable {
 }
 
 struct BiddingViewer : View {
+    let state: HandState
     @ObservedObject var bids: Auction
     @FocusState.Binding var focusedField: BiddingFocusField?
     @Binding var sitting: Seat
     @Binding var boardNumber: Int
-    @Binding var bidAnnounce: String
-    @Binding var showClaim: Bool
     @Binding var editBidding: Bool
     @Binding var canEditBidding: Bool
     var font: Font = .title2
@@ -412,21 +411,24 @@ struct BiddingViewer : View {
                 if !editBidding || !bids.inEditMode {
                     if !bids.isEmpty || bids.manualAuction || bids.inEditMode {
                         BiddingViewerTitles(sitting: $sitting, boardNumber: $boardNumber)
-                        BiddingViewerBids(bids: bids, focusedField: _focusedField, sitting: $sitting, boardNumber: $boardNumber, bidAnnounce: $bidAnnounce, showClaim: $showClaim, cancelEdit: cancelEdit)
+                        BiddingViewerBids(state: state, bids: bids, focusedField: _focusedField, sitting: $sitting, boardNumber: $boardNumber, cancelEdit: cancelEdit)
                     }
-                    if (bids.isEmpty || bids.manualAuction) && !bids.inEditMode && canEditBidding {
+                    if (bids.isEmpty || bids.manualAuction) && !bids.inEditMode && canEditBidding && !state.doubleDummy {
                         Spacer()
-                        Button(bids.manualAuction ? "Edit auction" : "Enter auction") {
+                        Button {
                             var transaction = Transaction()
                             transaction.disablesAnimations = true
                             withTransaction(transaction) {
                                 editBidding = true
                                 bids.reset()
                             }
+                        } label: {
+                            Text("Edit auction")
                         }
-                        .font(defaultFont.bold())
+                        .font(defaultFont)
+                        .underline()
                         .minimumScaleFactor(0.6)
-                        .foregroundColor(Palette.handTable.contrastText)
+                        .foregroundColor(Palette.handTable.themeText)
                         HStack {
                             Spacer()
                         }
@@ -486,13 +488,12 @@ struct BiddingViewerTitles: View {
 }
 
 struct BiddingViewerBids: View {
+    let state: HandState
     @Environment(\.dismiss) var dismiss
     @ObservedObject var bids: Auction
     @FocusState.Binding var focusedField: BiddingFocusField?
     @Binding var sitting: Seat
     @Binding var boardNumber: Int
-    @Binding var bidAnnounce: String
-    @Binding var showClaim: Bool
     var height: CGFloat = 25
     var cancelEdit: ((Bool)->())? = nil
     @State var bidLevel: Int? = nil
@@ -514,7 +515,7 @@ struct BiddingViewerBids: View {
                         HStack(spacing: 2) {
                             ForEach(0...3, id: \.self) { column in
                                 let index = (row * 4) + column
-                                BidButton(bids: bids, focusedField: _focusedField, index: index, bidLevel: $bidLevel, bidAnnounce: $bidAnnounce, showClaim: $showClaim, width: width)
+                                BidButton(state: state, bids: bids, focusedField: _focusedField, index: index, bidLevel: $bidLevel, width: width)
                             }
                         }
                         .frame(height: height)
@@ -613,12 +614,11 @@ struct BiddingViewerBids: View {
     
 struct BidButton : View {
     @Environment(\.isFocused) var isFocused
+    let state: HandState
     @ObservedObject var bids: Auction
     @FocusState.Binding var focusedField: BiddingFocusField?
     var index: Int
     @Binding var bidLevel: Int?
-    @Binding var bidAnnounce: String
-    @Binding var showClaim: Bool
     var width: CGFloat
     
     var body: some View {
@@ -630,13 +630,13 @@ struct BidButton : View {
                     }
                 }
             } else {
-                showClaim = false
+                state.showClaim = false
                 if let announce = bids.element(index).announce {
-                    bidAnnounce = announce
+                    state.bidAnnounce = announce
                 } else if bids.element(index).alerted {
-                    bidAnnounce = "Alerted"
+                    state.bidAnnounce = "Alerted"
                 } else {
-                    bidAnnounce = ""
+                    state.bidAnnounce = ""
                 }
             }
         } label: {

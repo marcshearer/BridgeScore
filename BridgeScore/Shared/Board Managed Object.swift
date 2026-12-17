@@ -34,6 +34,8 @@ public class BoardMO: NSManagedObject, ManagedObject, Identifiable {
     @NSManaged public var optimumContractSuit16: Int16
     @NSManaged public var optimumContractDouble16: Int16
     @NSManaged public var optimumDeclarer16: Int16
+    @NSManaged public var optimumDeclarerA16: Int16
+    @NSManaged public var optimumDeclarerB16: Int16
     @NSManaged public var optimumMade16: Int16
     @NSManaged public var optimumNsPoints16: Int16
     @NSManaged public var optimumEntered: Bool
@@ -160,9 +162,12 @@ public class BoardMO: NSManagedObject, ManagedObject, Identifiable {
         }
     }
     
-    private var optimumDeclarer: Pair {
-        get { Pair(rawValue: Int(optimumDeclarer16)) ?? .unknown }
-        set { self.optimumDeclarer16 = Int16(newValue.rawValue) }
+    private var optimumDeclarers: [Seat] {
+        get { [Seat(rawValue: Int(optimumDeclarerA16)) ?? .unknown,  Seat(rawValue: Int(optimumDeclarerB16)) ?? .unknown].filter({$0 != .unknown})}
+        set {
+            self.optimumDeclarerA16 = Int16((newValue.first ?? .unknown).rawValue)
+            self.optimumDeclarerB16 = Int16((newValue.last ?? .unknown).rawValue)
+        }
     }
     
     private var optimumMade: Int {
@@ -176,17 +181,17 @@ public class BoardMO: NSManagedObject, ManagedObject, Identifiable {
     }
     
     public var optimumScore: OptimumScore? {
-        get { optimumEntered ? OptimumScore(contract: optimumContract, declarer: optimumDeclarer, made: optimumMade, nsPoints: optimumNsPoints) : nil}
+        get { optimumEntered ? OptimumScore(contract: optimumContract, declarers: optimumDeclarers, made: optimumMade, nsPoints: optimumNsPoints) : nil}
         set {
             if let newValue = newValue {
                 self.optimumContract = newValue.contract
-                self.optimumDeclarer = newValue.declarer
+                self.optimumDeclarers = newValue.declarers
                 self.optimumMade = newValue.made
                 self.optimumNsPoints = newValue.nsPoints
                 self.optimumEntered = true
             } else {
                 self.optimumContract = Contract()
-                self.optimumDeclarer = .unknown
+                self.optimumDeclarers = []
                 self.optimumMade = 0
                 self.optimumNsPoints = 0
                 self.optimumEntered = false

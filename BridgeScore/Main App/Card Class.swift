@@ -7,6 +7,7 @@
 //
 
 import UIKit
+import DDSKit
 
 class Card : CustomStringConvertible, CustomDebugStringConvertible, Hashable {
        
@@ -16,7 +17,7 @@ class Card : CustomStringConvertible, CustomDebugStringConvertible, Hashable {
     var rank: Int!
     var data: Any?
     
-    init(rank: Int, suit: Suit) {
+    init(rank: Int = 0, suit: Suit = .blank) {
         self.rank = rank
         self.suit = suit
     }
@@ -74,6 +75,10 @@ class Card : CustomStringConvertible, CustomDebugStringConvertible, Hashable {
     
     func toNumber() -> Int {
         return ((self.rank - 1) * 4) + self.suit.rawValue
+    }
+    
+    public var dds: PlayedCard {
+        PlayedCard(suit: self.suit.dds, rank: Int32(self.rank + 1))
     }
     
     public var rankString: String {
@@ -229,7 +234,7 @@ class Hand : NSObject, NSCopying {
         }
     }
     
-    public func remove(card: Card) -> Bool {
+    @discardableResult public func remove(card: Card) -> Bool {
         var result = false
         
         let cardNumber = card.toNumber()
@@ -371,6 +376,7 @@ class Deal: NSObject, NSCopying {
         self.init()
 
         var cardArray: [String] = []
+        hands = [:]
         if cards == "" {
             if playData != "" {
                 let data = playData.removingPercentEncoding!.components(separatedBy: "|")
@@ -435,6 +441,16 @@ class Deal: NSObject, NSCopying {
         return copy
     }
     
+    @discardableResult public func remove(card: Card) -> Bool {
+        var removed: Bool = false
+        for hand in hands.values {
+            if !removed {
+                removed = hand.remove(card: card)
+            }
+        }
+        return removed
+    }
+    
     var isEmpty: Bool {
         hands.isEmpty || hands.values.allSatisfy({$0.cards.isEmpty})
     }
@@ -492,21 +508,35 @@ class Deal: NSObject, NSCopying {
 
 class Trick : CustomStringConvertible, CustomDebugStringConvertible {
     var trickNumber: Int
-    var lead: Seat
+    var onLead: Seat
     var cards: [Card]
     var winner: Seat
     var nsTricks: Int
     
     init(trick: Int, lead: Seat, cards: [Card], winner: Seat, nsTricks: Int) {
         self.trickNumber = trick
-        self.lead = lead
+        self.onLead = lead
         self.cards = cards
         self.winner = winner
         self.nsTricks = nsTricks
     }
     
+    func updateWinner(trumps: Suit, onLead: Seat) {
+        if cards.count < 4 {
+            winner = .unknown
+        } else {
+            var winningCard = 0
+            for card in 1...3 {
+                if (cards[card].suit == cards[winningCard].suit && (cards[card].rank > cards[winningCard].rank) || (cards[card].suit == trumps && cards[winningCard].suit != trumps)) {
+                    winningCard = card
+                }
+            }
+            self.winner = onLead.offset(by: winningCard)
+        }
+    }
+    
     var description: String {
-        return "Trick: \(trickNumber), Lead: \(lead.string), Cards: \(cards), Winner: \(winner.string), N/S Tricks: \(nsTricks)"
+        return "Trick: \(trickNumber), Lead: \(onLead.string), Cards: \(cards), Winner: \(winner.string), N/S Tricks: \(nsTricks)"
     }
     
     var debugDescription: String {

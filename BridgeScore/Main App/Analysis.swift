@@ -313,9 +313,9 @@ class Analysis {
                         // Bid another suit (bid by someone else or double-dummy optimum)
                     let suitsBidSet = Set(boardTravellers.filter{$0.declarer.pair == sitting}.map{$0.contract.suit}.filter{$0 != ourBid?.suit})
                     var suitsBid: [Suit] = Array(suitsBidSet)
-                    if let optimum = board.optimumScore?.contract, let declarer = board.optimumScore?.declarer {
+                    if let optimum = board.optimumScore?.contract, let declarers = board.optimumScore?.declarers {
                         let suit = board.optimumScore!.contract.suit
-                        if !suitsBid.contains(suit) && suit != ourBid?.suit && declarer == sitting && (theirBid == nil || optimum >+ theirBid!) {
+                        if !suitsBid.contains(suit) && suit != ourBid?.suit && (declarers.first ?? .unknown).pair == sitting && (theirBid == nil || optimum >+ theirBid!) {
                             suitsBid.append(suit)
                         }
                     }

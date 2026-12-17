@@ -232,7 +232,142 @@ public enum ImportSource: Int, Equatable, CaseIterable {
     }
 }
 
-public enum Pair: Int, CaseIterable, Identifiable, Equatable {
+public protocol SeatOrPair : Hashable {
+    var seats: [Seat] {get}
+}
+
+public enum Seat: Int, CaseIterable, SeatOrPair, Identifiable, Hashable {
+    
+    case unknown = 0
+    case north = 1
+    case east = 2
+    case south = 3
+    case west = 4
+    
+    public var id: Self { self }
+    
+    public var show: String { short }
+    
+    public var imageName: String? { nil }
+    
+    init(string: String) {
+        switch string.uppercased() {
+        case "N":
+            self = .north
+        case "E":
+            self = .east
+        case "S":
+            self = .south
+        case "W":
+            self = .west
+        default:
+            self = .unknown
+        }
+    }
+    
+    public static var paired: [Seat] {
+        [.north, .south, .east, .west]
+    }
+    
+    public static func dealer(board: Int) -> Seat {
+        return Seat(rawValue: ((board - 1) % 4) + 1) ?? .unknown
+    }
+    
+    public var string: String {
+        switch self {
+        case .unknown:
+            ""
+        default:
+            "\(self)".capitalized
+        }
+    }
+    
+    public var button: String {
+        return string
+    }
+    
+    public var pair: Pair {
+        switch self {
+        case .north, .south:
+            return .ns
+        case .east, .west:
+            return .ew
+        default:
+            return .unknown
+        }
+    }
+    
+    public var seats: [Seat] {
+        [self]
+    }
+    
+    var equivalent: Seat {
+        Seat(rawValue: ((6 - self.rawValue) % 4) + 1)!
+    }
+    
+    func offset(by offset: Int) -> Seat {
+        return Seat(rawValue: (((self.rawValue + offset - 1) % 4) + 1))!
+    }
+    
+    func offsetNsEw(by offset: Int) -> Seat {
+        let seats: [Seat] = [.north, .south, .east, .west]
+        let current = seats.firstIndex(where: {$0 == self})!
+        return seats[(current + offset) % 4]
+    }
+    
+    func offset(to seat: Seat) -> Int {
+        return (seat.rawValue + 4 - self.rawValue) % 4
+    }
+    
+    static public var validCases: [Seat] {
+        return Seat.allCases.filter{$0 != .unknown}
+    }
+    
+    public var partner: Seat {
+        return (self == .unknown ? .unknown : Seat(rawValue: ((self.rawValue + 1) % 4) + 1)!)
+    }
+    
+    public var leftOpponent : Seat {
+        (self == .unknown ? .unknown : Seat(rawValue: ((self.rawValue) % 4) + 1)!)
+    }
+
+    public var rightOpponent : Seat {
+        (self == .unknown ? .unknown : Seat(rawValue: ((self.rawValue + 2) % 4) + 1)!)
+    }
+    
+    public var opponents : [Seat] {
+        return [leftOpponent, rightOpponent]
+    }
+    
+    public var short: String {
+        if self == .unknown {
+            return ""
+        }
+        return string.left(1)
+    }
+    
+    public func player(sitting: Seat) -> String {
+        switch self {
+        case sitting:
+            if sitting == .unknown {
+                return ""
+            } else {
+                return "Self"
+            }
+        case sitting.partner:
+            return "Partner"
+        case sitting.leftOpponent:
+            return "Left"
+        case sitting.rightOpponent:
+            return "Right"
+        default:
+            return ""
+        }
+    }
+}
+
+public enum Pair: Int, SeatOrPair, CaseIterable, Identifiable, Equatable {
+    
     case ns
     case ew
     case unknown
@@ -274,6 +409,21 @@ public enum Pair: Int, CaseIterable, Identifiable, Equatable {
         return Pair.allCases.filter{$0 != .unknown}
     }
     
+    public var seats: [Seat] {
+        switch self {
+        case .ns:
+            return [.north, .south]
+        case .ew:
+            return [.east, .west]
+        default:
+            return []
+        }
+    }
+    
+    var first: Seat {
+        return seats.first!
+    }
+        
     var other: Pair {
         switch self {
         case .ns:
