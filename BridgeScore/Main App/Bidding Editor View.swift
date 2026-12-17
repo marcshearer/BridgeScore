@@ -228,6 +228,7 @@ struct BiddingEditorButtons : View {
 struct BiddingEditorButton : View {
     @Environment(\.isEnabled) private var isEnabled
     var text: String
+    var focusable: Bool = false
     var action: ()->()
     
     var body : some View {
@@ -244,7 +245,8 @@ struct BiddingEditorButton : View {
             .opacity(isEnabled ? 1 : 0.7)
             .cornerRadius(20)
         }
-        .focusable(false)
+        .focusable(focusable)
+        .focusEffectDisabled(!focusable)
     }
 }
 

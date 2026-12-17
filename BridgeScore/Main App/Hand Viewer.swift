@@ -8,7 +8,7 @@
 import SwiftUI
 import UIKit
 
-@Observable class HandState {
+@MainActor @Observable class HandState {
     var trickNumber = 0
     var deal = Deal()
     var tricks: [Trick] = []
@@ -22,6 +22,11 @@ import UIKit
     var tricksMade: Int = 0
     var diverged: DDDiverged? = nil
     var ddChangeId = UUID()
+    var ddReady: Bool = false
+    
+    var totalCardsPlayed: Int { max(0, min(13, trickNumber) - 1) * 4 + max(0, min(4, cardsPlayed)) }
+    
+    var maxCards: Int { tricks.map({ $0.cards.count }).reduce(0,+)}
     
     func update(from traveller: TravellerViewModel) {
         doubleDummy = false
@@ -129,7 +134,6 @@ struct HandViewButtonBar: View {
     @Environment(\.presentationMode) var presentationMode: Binding<PresentationMode>
     var body: some View {
         VStack {
-            
             Spacer()
             HStack {
                 Spacer()
@@ -213,7 +217,7 @@ struct HandViewer: View {
                                 Rectangle().fill(.clear)
                                 VStack {
                                     HandViewContract(state: state, sitting: $sitting)
-                                    if state.showClaim || (state.bidAnnounce == "" && state.trickNumber != 0) {
+                                    if state.showClaim || (state.bidAnnounce == "" && state.totalCardsPlayed != 0) {
                                         HandViewTrickCount(state: state, traveller: $traveller, sitting: $sitting)
                                     } else if state.bidAnnounce != "" {
                                         HandViewBidAnnounce(state: state)
@@ -274,6 +278,7 @@ struct HandViewer: View {
     
     func reflectChange() {
         state.trickNumber = 0
+        state.cardsPlayed = 0
         state.deal = Deal(cards: board.hand, playData: traveller.playData)
         state.contract = traveller.contract
         state.declarer = traveller.declarer
@@ -304,7 +309,7 @@ struct HandViewBoardDetails: View {
                         }
                     }
                     HStack {
-                        Text("state.dealer:")
+                        Text("Dealer:")
                         Spacer()
                     }
                     HStack {
@@ -500,7 +505,7 @@ struct HandViewSuit: View {
     
     var body: some View {
         VStack {
-            let playScore = (inDoubleDummy && state.trickNumber < state.tricks.count ?
+            let playScore = (inDoubleDummy && state.ddReady && state.trickNumber < state.tricks.count ?
                              state.tricks[state.trickNumber].playScores[0] : nil)
             Spacer().frame(height: 4)
             HStack(spacing: 2) {
@@ -524,6 +529,9 @@ struct HandViewSuit: View {
                                         .minimumScaleFactor(0.2)
                                         .id(playScore)
                                         .id(state.ddChangeId)
+                                        .if(playScore != nil && !isOptimal) { view in
+                                            view.frame(width: 30)
+                                        }
                                 }
                             }
                         } else {
@@ -637,22 +645,52 @@ struct HandViewPlayerBar: View {
     
     var body: some View {
         VStack {
+            let points = (inDoubleDummy ? state.maxCards : state.tricks.count)
             Spacer()
             HStack {
                 Spacer()
                 if state.tricks.count > 0 {
-                    HandViewPlayerButton(name: "backward.frame", disabled: {state.trickNumber <= 0}) {
+                    
+                    // Current played is between 0 and 52
+                    
+                    HandViewPlayerButton(name: "backward", disabled: { state.totalCardsPlayed == 0 }) {
+                        // Back a trick
                         state.bidAnnounce = ""
                         state.showClaim = false
                         set(visible: true)
-                        state.trickNumber -= 1
+                        if state.trickNumber == 1 {
+                            // Go to 0 played
+                            state.cardsPlayed = 0
+                        } else {
+                            // Go to the end of the previous trick
+                            state.cardsPlayed = 4
+                            state.trickNumber -= 1
+                        }
+                    }
+                    Spacer().frame(width: 10)
+                    
+                    if inDoubleDummy {
+                        HandViewPlayerButton(name: inDoubleDummy ? "backward.frame" : "arrowtriangle.backward", disabled: {state.totalCardsPlayed == 0 }) {
+                            // Back a card
+                            state.bidAnnounce = ""
+                            state.showClaim = false
+                            set(visible: true)
+                            if state.cardsPlayed <= 1 {
+                                // Go to end of previous trick
+                                state.cardsPlayed = 4
+                                state.trickNumber -= 1
+                            } else {
+                                state.cardsPlayed -= 1
+                            }
+                        }
                     }
                     Spacer().frame(width: 6)
                     
-                    Slider(value: $sliderValue, in: 0...Double(state.tricks.count), step: 1.0, onEditingChanged: { editing in
+                    Slider(value: $sliderValue, in: 0...Double(points), step: 1.0, onEditingChanged: { editing in
                         if !editing {
                             if state.trickNumber != Int(sliderValue) {
                                 state.trickNumber = Int(sliderValue)
+                                state.cardsPlayed = (sliderValue == 0 ? 0 : 4)
                                 set(visible: state.trickNumber > 0)
                                 state.bidAnnounce = ""
                                 state.showClaim = state.claimIsShown
@@ -660,14 +698,42 @@ struct HandViewPlayerBar: View {
                         }
                     })
                     
-                    Spacer().frame(width: 6)
-                    HandViewPlayerButton(name: "forward.frame", disabled: {state.trickNumber >= state.tricks.count}) {
+                    if inDoubleDummy {
+                        Spacer().frame(width: 6)
+                        HandViewPlayerButton(name: inDoubleDummy ? "forward.frame" : "arrowtriangle.forward", disabled: { state.totalCardsPlayed == 52 }) {
+                            // Forward 1 card
+                            state.bidAnnounce = ""
+                            state.showClaim = state.claimIsShown
+                            set(visible: false)
+                            Utility.executeAfter(delay: 0.1) {
+                                if state.cardsPlayed == 4 {
+                                    state.cardsPlayed = 1
+                                    state.trickNumber += 1
+                                } else {
+                                    state.cardsPlayed += 1
+                                }
+                            }
+                        }
+                    }
+                    
+                    Spacer().frame(width: 10)
+                    HandViewPlayerButton(name: "forward", disabled: { state.totalCardsPlayed == 52 }) {
+                        // Forward 1 trick
                         state.bidAnnounce = ""
                         state.showClaim = state.claimIsShown
                         set(visible: false)
-                        state.trickNumber += 1
                         Utility.executeAfter(delay: 0.1) {
-                            state.cardsPlayed += 1
+                            if state.totalCardsPlayed == 0 {
+                                // Go to the end of trick 1
+                                state.trickNumber = 1
+                                state.cardsPlayed = 4
+                            } else if state.cardsPlayed != 4 {
+                                // Go to the end of this trick
+                                state.cardsPlayed = 4
+                            } else {
+                                // Move forward a trick
+                                state.trickNumber += 1
+                            }
                         }
                     }
                     Spacer()
@@ -675,9 +741,11 @@ struct HandViewPlayerBar: View {
             }
             Spacer()
         }
-        .onChange(of: state.trickNumber, initial: false) {
-            if sliderValue != Double(state.trickNumber) {
-                sliderValue = Double(state.trickNumber)
+        .onChange(of: state.totalCardsPlayed, initial: false) {
+            if state.trickNumber == 0 { state.cardsPlayed = 0 }
+            let setPoints = (inDoubleDummy ? ((state.trickNumber * 4) + state.cardsPlayed) : state.totalCardsPlayed == 0 ? 0 : state.trickNumber)
+            if sliderValue != Double(setPoints) {
+                sliderValue = Double(setPoints)
             }
         }
     }
@@ -709,16 +777,16 @@ struct HandViewPlay : View {
     @Binding var rotated: Int
     let interval = 0.2
     let duration = 0.1
-    let height = 40.0
-    let width = 70.0
+    let height = 75.0
+    let width = 55.0
     
     var body: some View {
         ZStack {
             Rectangle().fill(.clear)
             if !state.tricks.isEmpty {
                 let trick = state.tricks[max(0, state.trickNumber - 1)]
-                VStack {
-                    Spacer()
+                VStack(spacing: 0) {
+                    Spacer(minLength: 0)
                     HStack(spacing: 0) {
                         if state.visible[SeatPlayer.partner.rawValue] {
                             let cardNumber = trick.onLead.offset(to: sitting.partner.offset(by: rotated))
@@ -731,61 +799,62 @@ struct HandViewPlay : View {
                             }
                         }
                     }.frame(width: width, height: height)
-                    Spacer().frame(height: 20)
+                    Spacer().frame(height: 2)
                     HStack {
-                        Spacer().frame(width: 10)
+                        Spacer()
                         HStack(spacing: 0) {
                             if state.visible[SeatPlayer.lhOpponent.rawValue] {
                                 let cardNumber = trick.onLead.offset(to: sitting.leftOpponent.offset(by: rotated))
                                 if cardNumber < trick.cards.count {
                                     HStack(spacing: 0) {
-                                        Spacer()
+                                        Spacer(minLength: 0)
                                         Text(trick.cards[cardNumber].colorString)
-                                        Spacer()
+                                        Spacer(minLength: 0)
                                     }.frame(width: width, height: height).background(Palette.card.background).cornerRadius(4).transition(.opacity)
                                 }
                             }
                         }.frame(width: width, height: height)
                         Spacer()
+                            .frame(width: width + 12)
                         HStack(spacing: 0) {
                             if state.visible[SeatPlayer.rhOpponent.rawValue] {
                                 let cardNumber = trick.onLead.offset(to: sitting.rightOpponent.offset(by: rotated))
                                 if cardNumber < trick.cards.count {
                                     HStack(spacing: 0) {
-                                        Spacer()
+                                        Spacer(minLength: 0)
                                         Text(trick.cards[cardNumber].colorString)
-                                        Spacer()
+                                        Spacer(minLength: 0)
                                     }.frame(width: width, height: height).background(Palette.card.background).cornerRadius(4).transition(.opacity)
                                 }
                             }
                         }.frame(width: width, height: height)
-                        Spacer().frame(width: 10)
+                        Spacer()
                     }
-                    Spacer().frame(height: 20)
+                    Spacer().frame(height: 2)
                     HStack {
                         HStack(spacing: 0) {
                             if state.visible[SeatPlayer.player.rawValue] {
                                 let cardNumber = trick.onLead.offset(to: sitting.offset(by: rotated))
                                 if cardNumber < trick.cards.count {
                                     HStack(spacing: 0) {
-                                        Spacer()
+                                        Spacer(minLength: 0)
                                         Text(trick.cards[cardNumber].colorString)
-                                        Spacer()
+                                        Spacer(minLength: 0)
                                     }.frame(width: width, height: height).background(Palette.card.background).cornerRadius(4).transition(.opacity)
                                 }
                             }
                         }.frame(width: width, height: height)
                     }
-                    Spacer()
+                    Spacer(minLength: 0)
                 }.font(.title2).bold()
             }
         }
-        .onChange(of: state.cardsPlayed, initial: false) {
-            animation()
+        .onChange(of: state.trickNumber, initial: false) {
+            animateTrick()
         }
     }
     
-    func animation() {
+    func animateTrick() {
         let start = sitting.offset(by: rotated).offset(to: state.tricks[max(0, state.trickNumber - 1)].onLead)
         for index in 0..<state.visible.count {
             state.visible[index] = false
@@ -830,27 +899,32 @@ struct HandViewContract: View {
                             }
                         }
                         Spacer()
-                    }.foregroundColor(Palette.handTable.text).bold().font(bannerFont)
-                    if state.contract.level != .passout {
+                    }
+                    .foregroundColor(Palette.handTable.text).bold().font(bannerFont)
+                    .frame(height: 40)
+                    
+                    if state.contract.level != .passout && state.bidAnnounce.isEmpty && state.totalCardsPlayed == 0 {
                         Spacer().frame(height: 10)
                         HStack {
-                            if state.contract.level != .passout && state.bidAnnounce.isEmpty && state.trickNumber == 0 {
-                                if sitting.pair != state.declarer.pair {
-                                    Text("Defence")
-                                } else if sitting == state.declarer {
-                                    Text("Declarer")
-                                } else {
-                                    Text("Dummy")
-                                }
+                            if sitting.pair != state.declarer.pair {
+                                Text("Defence")
+                            } else if sitting == state.declarer {
+                                Text("Declarer")
+                            } else {
+                                Text("Dummy")
                             }
-                        }.foregroundColor(Palette.handTable.contrastText).font(defaultFont)
+                        }
+                        .foregroundColor(Palette.handTable.contrastText).font(defaultFont)
+                        .frame(height: 40)
                     }
                     Spacer().frame(height: 20)
                 }
             }
             .foregroundColor(Palette.handTable.contrastText)
-            Spacer()
-        }.font(.title2).minimumScaleFactor(0.8).lineLimit(1)
+        }
+        .font(.title2)
+        .minimumScaleFactor(0.8)
+        .lineLimit(1)
     }
 }
 
@@ -865,11 +939,11 @@ struct HandViewTrickCount: View {
             Spacer().frame(width: 2)
             VStack {
                 Spacer().frame(height: 10)
-                if !state.doubleDummy && (state.showClaim || state.trickNumber == 13) {
+                if !state.doubleDummy && (state.showClaim || state.totalCardsPlayed == 52) {
                     Text("\(Values.trickOffset + traveller.contractLevel + traveller.made) tricks \(state.trickNumber != 0 && state.trickNumber < 13 ? "agreed" : "made")").foregroundColor(Palette.handTable.text).bold()
                     Spacer().frame(height: 10)
                     Text((traveller.made == 0 ? "Made exactly" : (traveller.made < 0 ? "Down " : "Made plus ") + "\(abs(traveller.made))"))
-                } else if state.trickNumber != 0 {
+                } else if state.totalCardsPlayed > 0  {
                     let trick = state.tricks[max(0, state.trickNumber - 1)]
                     HStack {
                         Spacer()
@@ -889,19 +963,19 @@ struct HandViewTrickCount: View {
                     HStack {
                         Spacer()
                         HStack {
-                            
                             Text("Defence: ")
                             Spacer()
                         }.frame(width: 100)
                         Text("\(traveller.declarer.pair == .ew ?  trick.nsTricks : trick.trickNumber - trick.nsTricks)")
                         Spacer()
-                    }
+                    }.debugPrint("\(state.trickNumber) \(state.tricks.count) \(state.tricks[max(0, state.trickNumber - 1)].nsTricks)")
                 }
                 Spacer()
             }
             .foregroundColor(Palette.handTable.contrastText)
             Spacer()
-        }.font(.title2).minimumScaleFactor(0.5).lineLimit(1).minimumScaleFactor(0.5)
+        }
+        .font(.body)
     }
 }
 
@@ -922,25 +996,35 @@ struct HandViewOptimum: View {
                     Spacer().frame(height: 5)
                     if !board.doubleDummy.isEmpty {
                         HStack {
-                            Text("").frame(width: 30)
+                            Spacer().frame(width: 10)
+                            Text("").frame(width: 22, height: 22)
                             ForEach(Suit.validCases, id: \.self) { suit in
                                 Spacer()
-                                Text(suit.colorString).frame(width:20).font(.title2)
+                                Text(suit.colorString).frame(width: 22, height: 22).font(suit == .noTrumps ? .title3 : .title)
                             }
                             Spacer().frame(width: 10)
                         }
+                        Spacer().frame(height: 10)
                         ForEach([Seat.north, Seat.south, Seat.east, Seat.west], id: \.self) { declarer in
-                            Spacer().frame(height: 4)
                             HStack {
                                 Spacer().frame(width: 10)
-                                Text(declarer.short).frame(width: 20).bold()
+                                Text(declarer.short).frame(width: 22, height: 22).font(.title2).bold()
                                 ForEach(Suit.validCases, id: \.self) { suit in
                                     Spacer()
                                     let made = board.doubleDummy[declarer]?[suit]?.tricks ?? 0
-                                    Text(made >= 7 ? "\(made - Values.trickOffset)" : "-").frame(width:20).foregroundColor(Palette.handTable.text)
+                                    Text(made >= 7 ? "\(made - Values.trickOffset)" : "-").frame(width:20)
+                                        .frame(width: 22, height: 22)
+                                        .if(suit == state.contract.suit && declarer == state.declarer) { view in
+                                            view
+                                                .palette(.banner)
+                                                .cornerRadius(15)
+                                        }
                                 }
+                                .foregroundColor(Palette.handTable.text)
                                 Spacer().frame(width: 10)
-                            }.font(.body).bold()
+                            }
+                            .frame(height: 20)
+                            .font(.title3)
                         }
                         if let optimumScore = board.optimumScore {
                             Spacer().frame(height: 30)
@@ -949,23 +1033,18 @@ struct HandViewOptimum: View {
                                 Text("Par:")
                                     .foregroundColor(Palette.handTable.contrastText).bold()
                                 Spacer().frame(width: 10)
-                                Text("\(optimumScore.contract.colorCompact) \(optimumScore.declarers.map({$0.short}).joined()) \(Scorecard.madeString(made: optimumScore.made))")
-                                Spacer().frame(width: 10)
+                                Text("\(optimumScore.contract.colorCompact)\(Scorecard.madeString(made: optimumScore.made))  \(optimumScore.declarers.map({$0.short}).joined())  ")
                                 Text("\(String(format: "%+d", (sitting.pair == .ns ? 1 : -1) * optimumScore.nsPoints))")
                                     .foregroundColor(Palette.handTable.contrastText)
                                 Spacer()
-                            }.font(.body)
+                            }.font(.title3)
                         }
                     }
                     Spacer()
                     if allowDDAnalysis && !editBidding {
                         Button {
-                            var transaction = Transaction()
-                            transaction.disablesAnimations = true
-                            withTransaction(transaction) {
-                                analyseDD = true
-                                allowDDAnalysis = false
-                            }
+                            analyseDD = true
+                            allowDDAnalysis = false
                         } label: {
                             CenteredText("Analyse")
                                 .lineLimit(2)

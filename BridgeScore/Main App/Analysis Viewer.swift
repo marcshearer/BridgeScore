@@ -152,25 +152,21 @@ struct AnalysisViewer: View {
                                             }
                                         }
                                         .frame(width: bodyGeometry.size.width - 24 - handWidth)
-                                        .fullScreenCover(isPresented: $editBidding, onDismiss: {
+                                        
+                                        .overlayFullScreen(isPresented: $editBidding, onDismiss: {
                                             // Backstop in case handler not called - e.g. escape from TextView
                                             bids.set(from: traveller.playData, sitting: sitting, dealer: board.dealer)
                                             bids.set(inEditMode: false)
                                         }) {
-                                            ShowEditBidding(state: state, bids: bids, board: $board, traveller: $traveller, sitting: $sitting, dealer: board.dealer, boardNumber: $board.boardNumber, frames: getFrames(bodyGeometry: bodyGeometry, analysisGeometry: analysisGeometry))
-                                                .edgesIgnoringSafeArea(.all)
-                                                .focusable(false)
-                                                .presentationBackground(.clear)
+                                            ShowEditBidding(state: state, bids: bids, board: $board, traveller: $traveller, sitting: $sitting, dealer: board.dealer, boardNumber: $board.boardNumber, editBidding: $editBidding, frames: getFrames(bodyGeometry: bodyGeometry, analysisGeometry: analysisGeometry))
+                                        
                                         }
-                                        .fullScreenCover(isPresented: $analyseDD, onDismiss: {
+                                        .overlayFullScreen(isPresented: $analyseDD, onDismiss: {
                                             // Backstop in case handler not called - e.g. escape from TextView
                                             allowDDAnalysis = true
-                                            state.update(from: traveller)
+                                            state.update(from: handTraveller)
                                         }) {
-                                            ShowDDAnalysis(state: state, board: $board, traveller: $handTraveller, allowDDAnalysis: $allowDDAnalysis, frames: getFrames(bodyGeometry: bodyGeometry, analysisGeometry: analysisGeometry))
-                                                .edgesIgnoringSafeArea(.all)
-                                                .focusable(false)
-                                                .presentationBackground(.clear)
+                                            ShowDDAnalysis(state: state, board: $board, traveller: $handTraveller, allowDDAnalysis: $allowDDAnalysis, analyseDD: $analyseDD, frames: getFrames(bodyGeometry: bodyGeometry, analysisGeometry: analysisGeometry))
                                         }
                                     }
                                 }
@@ -241,24 +237,32 @@ struct AnalysisViewer: View {
         @Binding var sitting: Seat
         @State var dealer: Seat
         @Binding var boardNumber: Int
-        @State private var isVisible = false
+        @Binding var editBidding: Bool
         var frames: (frame: CGRect, bannerFrame: CGRect)
+
+        @State var isVisible: Bool = false
         
         var body: some View {
             AnalysisRightHandView(isVisible: $isVisible, frame: frames.frame, bannerFrame: frames.bannerFrame) {
                 BiddingEditorView(state: state, bids: bids, traveller: $traveller, sitting: $sitting, dealer: dealer, boardNumber: $boardNumber, cancelEdit: { update in
                     isVisible = false
-                    if update {
-                        bids.set(inEditMode: false)
-                        if bids.playData.split(separator: "|").count > 1 {
-                            traveller.playData = bids.playData
-                            if traveller.playData.split(separator: "|").count > 1 {
-                                traveller.playData = ""
+                    Utility.executeAfter(delay: 1) {
+                        // Wait for dismiss animation to complete
+                        withAnimation(.easeInOut(duration: 0.5)) {
+                            if update {
+                                bids.set(inEditMode: false)
+                                if bids.playData.split(separator: "|").count > 1 {
+                                    traveller.playData = bids.playData
+                                    if traveller.playData.split(separator: "|").count > 1 {
+                                        traveller.playData = ""
+                                    }
+                                }
+                            } else {
+                                bids.set(from: traveller.playData, sitting: sitting, dealer: board.dealer)
+                                bids.set(inEditMode: false)
                             }
+                            editBidding = false
                         }
-                    } else {
-                        bids.set(from: traveller.playData, sitting: sitting, dealer: board.dealer)
-                        bids.set(inEditMode: false)
                     }
                 })
             }
@@ -270,19 +274,24 @@ struct AnalysisViewer: View {
         @Binding var board: BoardViewModel
         @Binding var traveller: TravellerViewModel
         @Binding var allowDDAnalysis: Bool
-        
-        @State private var isVisible = false
+        @Binding var analyseDD: Bool
         var frames: (frame: CGRect, bannerFrame: CGRect)
+        
+        @State var isVisible: Bool = false
         
         var body: some View {
             AnalysisRightHandView(isVisible: $isVisible, frame: frames.frame, bannerFrame: frames.bannerFrame) {
                 DDAnalysisView(state: state, board: $board, traveller: $traveller) {
                     isVisible = false
-                    allowDDAnalysis = true
-                    state.update(from: traveller)
-                }
-                .onChange(of: isVisible, initial: true) {
-                    allowDDAnalysis = !isVisible
+                    Utility.executeAfter(delay: 1) {
+                        // Wait for dismiss animation to complete
+                        withAnimation(.easeInOut(duration: 0.5)) {
+                            analyseDD = false
+                            state.update(from: traveller)
+                            state.doubleDummy = false
+                            allowDDAnalysis = true
+                        }
+                    }
                 }
             }
         }
@@ -291,10 +300,13 @@ struct AnalysisViewer: View {
     struct AnalysisRightHandView<Content> : View where Content : View {
         @Environment(\.dismiss) var dismiss
         @Binding var isVisible: Bool
-        @State private var isAnimatedVisible: Bool = false
         @State var frame: CGRect
         @State var bannerFrame: CGRect
+        var hideBanner: Bool = true
+        var hideAll: Bool = true
         var content: ()->(Content)
+        
+        @State var isAnimatedVisible = false
         
         var body: some View {
             ZStack {
@@ -337,17 +349,20 @@ struct AnalysisViewer: View {
             .edgesIgnoringSafeArea(.all)
             .focusable(false)
             .onAppear {
-                withAnimation(.easeInOut(duration: 0.5)) {
-                    isVisible = true
-                    isAnimatedVisible = true}
+                isVisible = true
             }
             .onChange(of: isVisible) {
-                if !isVisible {
+                if isVisible {
+                    withAnimation(.easeInOut(duration: 0.5)) {
+                        isAnimatedVisible = true
+                    }
+                    withAnimation(.easeInOut(duration: 0.5)) {
+                        isAnimatedVisible = true
+                    }
+
+                } else {
                     withAnimation(.easeInOut(duration: 1)) {
                         isAnimatedVisible = false
-                    }
-                    Utility.executeAfter(delay: 1) {
-                        dismiss()
                     }
                 }
             }

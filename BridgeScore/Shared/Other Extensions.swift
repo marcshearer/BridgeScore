@@ -544,6 +544,52 @@ extension View {
     }
 }
 
+fileprivate struct OverlayFullScreenModifier<OverlayContent: View>: ViewModifier {
+    @Binding var isPresented: Bool
+    let onDismiss: (() -> Void)?
+    @ViewBuilder let overlayContent: () -> OverlayContent
+    
+    func body(content: Content) -> some View {
+        content
+            .overlay {
+                if isPresented {
+                    GeometryReader { proxy in
+                        let globalOrigin = proxy.frame(in: .global).origin
+                        
+                        overlayContent()
+                            .frame(
+                                width: proxy.size.width,
+                                height: proxy.size.height,
+                                alignment: .topLeading
+                            )
+                            .offset(x: -globalOrigin.x, y: -globalOrigin.y)
+                    }
+                    .ignoresSafeArea()
+                    .zIndex(1)
+                    .onDisappear {
+                        onDismiss?()
+                    }
+                }
+            }
+    }
+}
+
+extension View {
+    func overlayFullScreen<Content: View>(
+        isPresented: Binding<Bool>,
+        onDismiss: (() -> Void)? = nil,
+        @ViewBuilder content: @escaping () -> Content
+    ) -> some View {
+        modifier(
+            OverlayFullScreenModifier(
+                isPresented: isPresented,
+                onDismiss: onDismiss,
+                overlayContent: content
+            )
+        )
+    }
+}
+
 extension NSObject {
     
     class func sort(_ first: NSObject, _ second: NSObject, sortKeys: [(value: String, direction: SortDirection)]) -> Bool {

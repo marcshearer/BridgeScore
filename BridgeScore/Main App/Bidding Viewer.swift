@@ -567,8 +567,6 @@ struct BiddingViewerBids: View {
         case .keyboardEscape:
             if let cancelEdit = cancelEdit {
                 cancelEdit(false)
-            } else {
-                dismiss()
             }
         default:
             if let character = key.characters.first {

@@ -27,11 +27,11 @@ struct DDAnalysisView : View {
     let state: HandState
     @Binding var board: BoardViewModel
     @Binding var traveller: TravellerViewModel
-    @FocusState var focused: Bool
     var completion: ()->()
     
     @State var sitting: Seat = .unknown
     @State var analysis = DealAnalysis()
+    @FocusState private var isAnalysisFocused: Bool
     
     var body: some View {
         VStack(spacing: 0) {
@@ -53,21 +53,23 @@ struct DDAnalysisView : View {
                     Spacer()
                     BiddingEditorButton(text: "Cancel") {
                         completion()
-                        state.doubleDummy = false
-                    }
-                    .focused($focused, equals: true)
-                    .focusable()
-                    .focusEffectDisabled(false)
-                    .onKeyPress(.escape) {
-                        .handled
                     }
                     Spacer()
                 }
                 Spacer().frame(height: 60)
             }
         }
+        .background {
+            KeyInterceptor(ignoreKeys: Binding.constant(false)) { key in
+                switch key.keyCode {
+                case .keyboardEscape:
+                    completion()
+                default:
+                    break
+                }
+            }
+        }
         .task {
-            focused = true
             state.doubleDummy = true
             state.contract.copy(from: traveller.contract)
             state.declarer = traveller.declarer
@@ -83,9 +85,10 @@ struct DDAnalysisView : View {
             }
         }
     }
-    
+        
     func buildTricksFromDoubleDummy() async throws {
         state.diverged = nil
+        state.ddReady = false
         
         if traveller.playData != "" && state.tricks.count > 0 {
             // Rebuild tricks from play data and then DD after divergence
@@ -103,6 +106,7 @@ struct DDAnalysisView : View {
         }
         // Check against double dummy and overwrite once divergent
         state.trickNumber = 0
+        state.cardsPlayed = 0
         let deal = Deal(cards: board.hand, playData: traveller.playData)
         var onLead = state.declarer.leftOpponent
         var lastTrick: Trick? = nil
@@ -166,6 +170,7 @@ struct DDAnalysisView : View {
             }
         }
         state.setTrick()
+        state.ddReady = true
     }
 }
 
@@ -235,7 +240,7 @@ struct DDAnalysisHandView : View {
                 HandViewHand(state: state, board: $board, traveller: $traveller, sitting: $bindableState.onLead, player: .player, rotated: $rotated, background: Palette.handTable, inDoubleDummy: true)
             }
         }
-        .frame(width: 300, height: 250)
+        .frame(width: 400, height: 250)
     }
 }
 
