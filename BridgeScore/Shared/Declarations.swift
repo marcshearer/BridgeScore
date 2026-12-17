@@ -47,6 +47,7 @@ var defaultFont =               Set.font(computer: 28, phone:  24)
 var toolbarFont =               Set.font(computer: 16, phone:  14)
 var captionFont =               Set.font(computer: 20, phone:  18)
 var inputTitleFont =            Set.font(computer: 20, phone:  18)
+var playingCardFont =           Set.font(computer: 20, phone:  16)
 var inputFont =                 Set.font(computer: 16, phone:  14)
 var messageFont =               Set.font(computer: 16, phone:  14)
 var searchFont =                Set.font(computer: 20, phone:  16)
@@ -306,7 +307,11 @@ public enum Seat: Int, CaseIterable, SeatOrPair, Identifiable, Hashable {
     }
     
     func offset(by offset: Int) -> Seat {
-        return Seat(rawValue: (((self.rawValue + offset - 1) % 4) + 1))!
+        if self == .unknown {
+            .unknown
+        } else {
+            Seat(rawValue: (((self.rawValue + offset - 1) % 4) + 1))!
+        }
     }
     
     func offsetNsEw(by offset: Int) -> Seat {

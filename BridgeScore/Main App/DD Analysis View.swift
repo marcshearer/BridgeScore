@@ -237,9 +237,9 @@ struct DDAnalysisHandView : View {
         DDAnalysisWrapperView {
             HStack(spacing: 0) {
                 @Bindable var bindableState = state
-                HandViewHand(state: state, board: $board, traveller: $traveller, sitting: $bindableState.onLead, player: .player, rotated: $rotated, background: Palette.handTable, inDoubleDummy: true)
+                HandViewHand(state: state, board: $board, traveller: $traveller, sitting: $bindableState.toPlay, player: .player, rotated: $rotated, background: Palette.handTable, inDoubleDummy: true)
             }
-        }
+        }.debugPrint("To play: \(state.trickNumber) \(state.toPlay.string) \(state.onLead.string) \(state.cardsPlayed)")
         .frame(width: 400, height: 250)
     }
 }
