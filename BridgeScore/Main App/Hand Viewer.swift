@@ -273,7 +273,7 @@ struct HandViewer: View {
             reflectChange()
         }
         .onChange(of: traveller, initial: false) {
-            if state.ddState != .calculating {
+            if state.ddState != .calculating && state.ddState != .needsRecalculate {
                 reflectChange()
             }
         }
@@ -537,7 +537,7 @@ struct HandViewSuit: View {
         VStack {
             let trickNumber = max(0, state.trickNumber - (state.cardsPlayed == 4 ? 0 : 1))
             let cardNumber = (state.cardsPlayed == 4 ? 0 : state.cardsPlayed)
-            let playScore = (inDoubleDummy && state.ddState == .ready && state.trickNumber < state.tricks.count ?
+            let playScore = (inDoubleDummy && state.ddState == .ready && (state.trickNumber < state.tricks.count || (state.trickNumber == state.tricks.count && state.cardsPlayed <= 3)) ?
                              state.tricks[trickNumber].playScores[cardNumber] : nil)
             Spacer().frame(height: 4)
             HStack(spacing: 2) {

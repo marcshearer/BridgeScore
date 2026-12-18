@@ -48,14 +48,14 @@ struct DDAnalysisView : View {
             Spacer().frame(height: bannerHeight + bannerBottom)
             VStack(spacing: 0) {
                 if state.ddState == .ready || state.ddState == .editing {
-                    DDAnalysisParametersView(state: state, board: $board)
+                    DDAnalysisParametersView(state: state, board: $board, selectedTraveller: $selectedTraveller, updateTraveller: chooseMatchingTraveller)
                 }
                 if state.ddState == .ready {
                     Spacer().frame(height: 20)
                     DDAnalysisExpectedView(state: state)
                     Spacer().frame(height: 20)
-                    if let diverged = state.diverged, !diverged.wrongContract {
-                        DDAnalysisDivergedView(state: state, diverged: diverged)
+                    if state.diverged == nil || !state.diverged!.wrongContract {
+                        DDAnalysisDivergedView(state: state)
                     }
                     Spacer().frame(height: 40)
                     DDAnalysisHandView(state: state, board: $board, traveller: $selectedTraveller)
@@ -122,19 +122,12 @@ struct DDAnalysisView : View {
         
         if selectedTraveller.playData != "" && state.tricks.count > 0 {
             // Rebuild tricks from play data and then DD after divergence
-            if state.contract.suit != selectedTraveller.contract.suit || state.declarer != selectedTraveller.declarer {
-                // Selected traveller doesn't match contract & declarer - Check if my traveller matches
-                if state.contract.suit == myTraveller.contract.suit && state.declarer == myTraveller.declarer {
-                    // Matches my traveller - use it
-                    selectedTraveller = myTraveller
-                } else if let contractTraveller = Scorecard.current.travellers(board: board.boardIndex, session: board.session).first(where: {$0.contract.suit == state.contract.suit && $0.declarer == state.declarer}) {
-                    selectedTraveller = contractTraveller
-                } else {
-                    // Can't find play data that matches suit and declarer
-                    state.diverged = DDDiverged(wrongContract: true)
-                }
-            }
+            selectedTraveller = chooseMatchingTraveller(selectedTraveller: selectedTraveller)
         }
+        if state.diverged == nil {
+            state.contract = selectedTraveller.contract
+        }
+        
         // Rebuild play data for this traveller - even if it was for a different contract
         state.constructTricks(playData: selectedTraveller.playData, declarer: state.declarer, trumps: state.contract.suit)
         
@@ -178,8 +171,8 @@ struct DDAnalysisView : View {
                     }
                 }
                 
-                // Set the trick number on the card - to avoid it being referenced before it is ready
-                card.data = trickNumber
+                // Set the card played number on the card - to avoid it being referenced before it is ready
+                card.data = (trickNumber * 4) + cardNumber
                 
                 // Add / replace card in the current trick
                 if cardNumber == trick.cards.count {
@@ -206,12 +199,32 @@ struct DDAnalysisView : View {
         state.setTrick()
         state.ddState = .ready
     }
+    
+    func chooseMatchingTraveller(selectedTraveller: TravellerViewModel) -> TravellerViewModel {
+        var traveller = selectedTraveller
+        if state.contract.suit != selectedTraveller.contract.suit || state.declarer != selectedTraveller.declarer {
+            // Selected traveller doesn't match contract & declarer - Check if my traveller matches
+            if state.contract.suit == myTraveller.contract.suit && state.declarer == myTraveller.declarer {
+                // Matches my traveller - use it
+                traveller = myTraveller
+            } else if let contractTraveller = Scorecard.current.travellers(board: board.boardIndex, session: board.session).first(where: {$0.contract.suit == state.contract.suit && $0.declarer == state.declarer}) {
+                traveller = contractTraveller
+            } else {
+                // Can't find play data that matches suit and declarer
+                state.diverged = DDDiverged(wrongContract: true)
+            }
+        }
+        return traveller
+    }
 }
 
 struct DDAnalysisParametersView : View {
     let state: HandState
     var font: Font = .title2
     @Binding var board: BoardViewModel
+    @Binding var selectedTraveller: TravellerViewModel
+    var updateTraveller: ((TravellerViewModel)->(TravellerViewModel))
+    
     @State var suit: Suit = .blank
     @State var declarer: Seat = .unknown
     
@@ -278,10 +291,15 @@ struct DDAnalysisParametersView : View {
     var changed: Bool { suit != state.contract.suit || declarer != state.declarer }
     
     func recalculate() {
+        
         if changed , let level = ContractLevel(rawValue: max(1, (board.doubleDummy[declarer]?[suit]?.tricks ?? 7) - Values.trickOffset)) {
             state.contract = Contract(level: level, suit: suit)
             state.declarer = declarer
             state.ddState = .needsRecalculate
+            selectedTraveller = updateTraveller(selectedTraveller)
+            if state.contract != selectedTraveller.contract {
+                state.contract = selectedTraveller.contract
+            }
         } else {
             state.ddState = .ready
         }
@@ -307,13 +325,17 @@ struct DDAnalysisExpectedView : View {
 
 struct DDAnalysisDivergedView : View {
     let state: HandState
-    let diverged: DDDiverged
     var font: Font = .title2
     
     var body: some View {
         DDAnalysisWrapperView {
-            CenteredAttributedText("Actual play diverged from Double Dummy on trick \(diverged.trick + 1) when \(state.tricks[diverged.trick].onLead.offset(by: diverged.card).string) \(diverged.card == 0 ? "led" : "played") the " + diverged.actualPlayed.colorString + " instead of the " + diverged.doubleDummyPlayed.colorString)
-                .multilineTextAlignment(.center)
+            VStack(spacing: 0) {
+                if let diverged = state.diverged {
+                    CenteredAttributedText("Actual play diverged from Double Dummy on trick \(diverged.trick + 1) when \(state.tricks[diverged.trick].onLead.offset(by: diverged.card).string) \(diverged.card == 0 ? "led" : "played") the " + diverged.actualPlayed.colorString + " instead of the " + diverged.doubleDummyPlayed.colorString)
+                } else {
+                    MiddleCenteredText(text: "Actual play did not diverge from Double Dummy")
+                }
+            }.multilineTextAlignment(.center)
             .frame(height: 60)
             .font(font)
         }

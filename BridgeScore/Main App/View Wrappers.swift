@@ -133,6 +133,16 @@ struct MiddleCenteredAttributed: View {
     }
 }
 
+struct MiddleCenteredAttributedText: View {
+    var text: AttributedString
+    var padding: CGFloat = 0
+    var body: some View {
+        MiddleCentered(padding: padding) {
+            Text(text).lineLimit(2)
+        }
+    }
+}
+
 struct MiddleCenteredText: View {
     var text: String
     var padding: CGFloat = 0
