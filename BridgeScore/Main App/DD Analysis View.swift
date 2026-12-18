@@ -7,6 +7,14 @@
 
 import SwiftUI
 
+public enum DDState {
+    case inactive
+    case needsRecalculate
+    case calculating
+    case ready
+    case editing
+}
+
 @Observable class DDDiverged {
     let wrongContract: Bool
     let trick: Int
@@ -26,88 +34,114 @@ import SwiftUI
 struct DDAnalysisView : View {
     let state: HandState
     @Binding var board: BoardViewModel
-    @Binding var traveller: TravellerViewModel
+    @Binding var myTraveller: TravellerViewModel
+    @Binding var selectedTraveller: TravellerViewModel
     var completion: ()->()
     
     @State var sitting: Seat = .unknown
     @State var analysis = DealAnalysis()
     @FocusState private var isAnalysisFocused: Bool
+    @State var initialised: Bool = false
     
     var body: some View {
         VStack(spacing: 0) {
             Spacer().frame(height: bannerHeight + bannerBottom)
             VStack(spacing: 0) {
-                DDAnalysisContractView(state: state)
-                Spacer().frame(height: 20)
-                DDAnalysisExpectedView(state: state)
-                Spacer().frame(height: 20)
-                if let diverged = state.diverged, !diverged.wrongContract {
-                    DDAnalysisDivergedView(state: state, diverged: diverged)
+                if state.ddState == .ready || state.ddState == .editing {
+                    DDAnalysisParametersView(state: state, board: $board)
                 }
-                Spacer().frame(height: 40)
-                DDAnalysisHandView(state: state, board: $board, traveller: $traveller)
-                Spacer().frame(height: 30)
-                DDAnalysisPlayerView(state: state, board: $board, traveller: $traveller)
-                Spacer()
-                HStack(spacing: 0) {
-                    Spacer()
-                    BiddingEditorButton(text: "Cancel") {
-                        completion()
+                if state.ddState == .ready {
+                    Spacer().frame(height: 20)
+                    DDAnalysisExpectedView(state: state)
+                    Spacer().frame(height: 20)
+                    if let diverged = state.diverged, !diverged.wrongContract {
+                        DDAnalysisDivergedView(state: state, diverged: diverged)
                     }
+                    Spacer().frame(height: 40)
+                    DDAnalysisHandView(state: state, board: $board, traveller: $selectedTraveller)
+                    Spacer().frame(height: 30)
+                    DDAnalysisPlayerView(state: state, board: $board, traveller: $selectedTraveller)
+                } else if state.ddState == .calculating {
                     Spacer()
+                    Text("Calculating...")
+                        .font(defaultFont)
+                }
+                Spacer()
+                if state.ddState != .editing {
+                    Centered {
+                        BiddingEditorButton(text: "Close") {
+                            completion()
+                        }
+                    }
                 }
                 Spacer().frame(height: 60)
             }
         }
         .background {
-            KeyInterceptor(ignoreKeys: Binding.constant(false)) { key in
-                switch key.keyCode {
-                case .keyboardEscape:
-                    completion()
-                default:
-                    break
+            if state.ddState != .editing {
+                KeyInterceptor(ignoreKeys: Binding.constant(false)) { key in
+                    switch key.keyCode {
+                    case .keyboardEscape:
+                        completion()
+                    default:
+                        break
+                    }
                 }
             }
         }
-        .task {
-            state.doubleDummy = true
-            state.contract.copy(from: traveller.contract)
-            state.declarer = traveller.declarer
-            sitting = state.declarer.seatPlayer(.lhOpponent)
-            if let vulnerability = board.vulnerability.ddsVulnerability {
-                await analysis.analyseDeal(pbn: state.deal.pbn, vulnerability: vulnerability)
-                state.tricksMade = analysis.table[state.contract.suit]?[state.declarer] ?? 0
+        .task(id: state.recalculateDD) {
+            if !initialised {
+                // Only run this on startup
+                state.doubleDummy = true
+                state.contract.copy(from: selectedTraveller.contract)
+                state.declarer = selectedTraveller.declarer
             }
-            do {
-                try await buildTricksFromDoubleDummy()
-            } catch {
-                // TODO: - should probably tidy up at this point
+            
+            if state.ddState == .needsRecalculate || !initialised {
+                initialised = true
+                state.ddState = .calculating
+                sitting = state.declarer.seatPlayer(.lhOpponent)
+                if let vulnerability = board.vulnerability.ddsVulnerability {
+                    await analysis.analyseDeal(pbn: state.deal.pbn, vulnerability: vulnerability)
+                    state.tricksMade = analysis.table[state.contract.suit]?[state.declarer] ?? 0
+                }
+                do {
+                    try await buildTricksFromDoubleDummy()
+                } catch {
+                    // TODO: - should probably tidy up at this point
+                }
+                state.ddState = .ready
             }
         }
     }
         
     func buildTricksFromDoubleDummy() async throws {
-        state.diverged = nil
-        state.ddReady = false
+        await Task.yield() // Allow main thread to catch up
         
-        if traveller.playData != "" && state.tricks.count > 0 {
+        state.diverged = nil
+        
+        if selectedTraveller.playData != "" && state.tricks.count > 0 {
             // Rebuild tricks from play data and then DD after divergence
-            if state.contract.suit != traveller.contract.suit || state.declarer != traveller.declarer {
-                // Try to find another traveller which matches suit and declarer
-                if let contractTraveller = Scorecard.current.travellers(board: board.boardIndex, session: board.session).first(where: {$0.contract.suit == state.contract.suit && $0.declarer == state.declarer}) {
-                    traveller = contractTraveller
+            if state.contract.suit != selectedTraveller.contract.suit || state.declarer != selectedTraveller.declarer {
+                // Selected traveller doesn't match contract & declarer - Check if my traveller matches
+                if state.contract.suit == myTraveller.contract.suit && state.declarer == myTraveller.declarer {
+                    // Matches my traveller - use it
+                    selectedTraveller = myTraveller
+                } else if let contractTraveller = Scorecard.current.travellers(board: board.boardIndex, session: board.session).first(where: {$0.contract.suit == state.contract.suit && $0.declarer == state.declarer}) {
+                    selectedTraveller = contractTraveller
                 } else {
                     // Can't find play data that matches suit and declarer
                     state.diverged = DDDiverged(wrongContract: true)
                 }
             }
-            // Rebuild play data for this traveller
-            state.constructTricks(playData: traveller.playData, declarer: state.declarer, trumps: state.contract.suit)
         }
+        // Rebuild play data for this traveller - even if it was for a different contract
+        state.constructTricks(playData: selectedTraveller.playData, declarer: state.declarer, trumps: state.contract.suit)
+        
         // Check against double dummy and overwrite once divergent
         state.trickNumber = 0
         state.cardsPlayed = 0
-        let deal = Deal(cards: board.hand, playData: traveller.playData)
+        let deal = Deal(cards: board.hand, playData: selectedTraveller.playData)
         var onLead = state.declarer.leftOpponent
         var lastTrick: Trick? = nil
         
@@ -170,27 +204,86 @@ struct DDAnalysisView : View {
             }
         }
         state.setTrick()
-        state.ddReady = true
+        state.ddState = .ready
     }
 }
 
-struct DDAnalysisContractView : View {
+struct DDAnalysisParametersView : View {
     let state: HandState
     var font: Font = .title2
+    @Binding var board: BoardViewModel
+    @State var suit: Suit = .blank
+    @State var declarer: Seat = .unknown
     
     var body: some View {
-        DDAnalysisWrapperView {
-            HStack {
-                Spacer()
-                Text("Contract:   " + state.contract.colorString + " by " + state.declarer.string)
-                Spacer().frame(width: 40)
-                CustomButton(text: "Change", color: .highlightButton) {
-                    
+        VStack(spacing: 0) {
+            DDAnalysisWrapperView {
+                HStack {
+                    Spacer().frame(width: 50)
+                    if state.ddState == .editing {
+                        VStack {
+                            HStack {
+                                LeadingText("Suit:")
+                                    .frame(width: 100)
+                                    .font(.title2)
+                                SegmentedPicker(options: Suit.validCases, selection: $suit, label: { option, isSelected in
+                                    Text(option.colorString)
+                                        .font(.title)
+                                })
+                                .frame(height: 30)
+                            }
+                            Spacer().frame(height: 50)
+                            HStack {
+                                LeadingText("Declarer:")
+                                    .frame(width: 100)
+                                    .font(.title2)
+                                SegmentedPicker(options: Seat.validCases, selection: $declarer, label: { option, isSelected in
+                                    Text(option.string)
+                                        .font(.title)
+                                })
+                                .frame(height: 30)
+                            }
+                        }
+                        .frame(height: 200)
+                    } else {
+                        HStack {
+                            Spacer()
+                            Text("Analysing: " + state.contract.suit.colorString + " contracts by " + state.declarer.string)
+                            Spacer().frame(width: 40)
+                            CustomButton(text: "Change", color: .highlightButton) {
+                                state.ddState = .editing
+                            }
+                            Spacer()
+                        }
+                        .frame(height: 60)
+                        .font(font)
+                    }
+                    Spacer().frame(width: 50)
+                }
+            }
+            if state.ddState == .editing {
+                Spacer().frame(height: 10)
+                Centered {
+                    BiddingEditorButton(text: changed ? "Update" : "Close", action: recalculate)
                 }
                 Spacer()
             }
-            .frame(height: 60)
-            .font(font)
+        }
+        .onAppear {
+            suit = state.contract.suit
+            declarer = state.declarer
+        }
+    }
+    
+    var changed: Bool { suit != state.contract.suit || declarer != state.declarer }
+    
+    func recalculate() {
+        if changed , let level = ContractLevel(rawValue: max(1, (board.doubleDummy[declarer]?[suit]?.tricks ?? 7) - Values.trickOffset)) {
+            state.contract = Contract(level: level, suit: suit)
+            state.declarer = declarer
+            state.ddState = .needsRecalculate
+        } else {
+            state.ddState = .ready
         }
     }
 }
@@ -219,7 +312,7 @@ struct DDAnalysisDivergedView : View {
     
     var body: some View {
         DDAnalysisWrapperView {
-            CenteredAttributedText("Play diverged from Double Dummy on trick \(diverged.trick + 1) when \(state.tricks[diverged.trick].onLead.offset(by: diverged.card).string) \(diverged.card == 0 ? "led" : "played") the " + diverged.actualPlayed.colorString + " instead of the " + diverged.doubleDummyPlayed.colorString)
+            CenteredAttributedText("Actual play diverged from Double Dummy on trick \(diverged.trick + 1) when \(state.tricks[diverged.trick].onLead.offset(by: diverged.card).string) \(diverged.card == 0 ? "led" : "played") the " + diverged.actualPlayed.colorString + " instead of the " + diverged.doubleDummyPlayed.colorString)
                 .multilineTextAlignment(.center)
             .frame(height: 60)
             .font(font)

@@ -166,7 +166,7 @@ struct AnalysisViewer: View {
                                             allowDDAnalysis = true
                                             state.update(from: handTraveller)
                                         }) {
-                                            ShowDDAnalysis(state: state, board: $board, traveller: $handTraveller, allowDDAnalysis: $allowDDAnalysis, analyseDD: $analyseDD, frames: getFrames(bodyGeometry: bodyGeometry, analysisGeometry: analysisGeometry))
+                                            ShowDDAnalysis(state: state, board: $board, myTraveller: $traveller, selectedTraveller: $handTraveller, allowDDAnalysis: $allowDDAnalysis, analyseDD: $analyseDD, frames: getFrames(bodyGeometry: bodyGeometry, analysisGeometry: analysisGeometry))
                                         }
                                     }
                                 }
@@ -272,7 +272,8 @@ struct AnalysisViewer: View {
     struct ShowDDAnalysis : View {
         let state: HandState
         @Binding var board: BoardViewModel
-        @Binding var traveller: TravellerViewModel
+        @Binding var myTraveller: TravellerViewModel
+        @Binding var selectedTraveller: TravellerViewModel
         @Binding var allowDDAnalysis: Bool
         @Binding var analyseDD: Bool
         var frames: (frame: CGRect, bannerFrame: CGRect)
@@ -281,13 +282,13 @@ struct AnalysisViewer: View {
         
         var body: some View {
             AnalysisRightHandView(isVisible: $isVisible, frame: frames.frame, bannerFrame: frames.bannerFrame) {
-                DDAnalysisView(state: state, board: $board, traveller: $traveller) {
+                DDAnalysisView(state: state, board: $board, myTraveller: $myTraveller, selectedTraveller: $selectedTraveller) {
                     isVisible = false
                     Utility.executeAfter(delay: 1) {
                         // Wait for dismiss animation to complete
                         withAnimation(.easeInOut(duration: 0.5)) {
                             analyseDD = false
-                            state.update(from: traveller)
+                            state.update(from: selectedTraveller)
                             state.doubleDummy = false
                             allowDDAnalysis = true
                         }

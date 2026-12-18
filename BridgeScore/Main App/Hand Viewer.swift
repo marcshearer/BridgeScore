@@ -17,14 +17,19 @@ import UIKit
     var animateTrick: Bool = false
     var showClaim = false
     var bidAnnounce = ""
-    var doubleDummy = false
     var contract = Contract()
     var declarer = Seat.unknown
     var tricksMade: Int = 0
     var diverged: DDDiverged? = nil
-    var ddChangeId = UUID()
-    var ddReady: Bool = false
     
+    // Double dummy
+    var doubleDummy = false
+    var recalculateDD : Int = 0
+    var ddChangeId = UUID()             // Used to trigger an update to the DD grid view
+    var ddState: DDState = .inactive {
+        didSet { if ddState == .needsRecalculate && oldValue != .needsRecalculate { recalculateDD += 1 }}
+    }
+        
     var totalCardsPlayed: Int {
         get { (max(0, min(tricks.count, trickNumber) - 1) * 4) + max(0, min(4, cardsPlayed, (tricks.last?.cards.count ?? 0))) }
         set {
@@ -268,7 +273,9 @@ struct HandViewer: View {
             reflectChange()
         }
         .onChange(of: traveller, initial: false) {
-            reflectChange()
+            if state.ddState != .calculating {
+                reflectChange()
+            }
         }
         .onTapGesture {
             stopEdit = true
@@ -530,7 +537,7 @@ struct HandViewSuit: View {
         VStack {
             let trickNumber = max(0, state.trickNumber - (state.cardsPlayed == 4 ? 0 : 1))
             let cardNumber = (state.cardsPlayed == 4 ? 0 : state.cardsPlayed)
-            let playScore = (inDoubleDummy && state.ddReady && state.trickNumber < state.tricks.count ?
+            let playScore = (inDoubleDummy && state.ddState == .ready && state.trickNumber < state.tricks.count ?
                              state.tricks[trickNumber].playScores[cardNumber] : nil)
             Spacer().frame(height: 4)
             HStack(spacing: 2) {
@@ -674,7 +681,7 @@ struct HandViewPlayerBar: View {
             Spacer()
             HStack {
                 Spacer()
-                if state.tricks.count > 0 && state.ddReady {
+                if state.tricks.count > 0 && (!state.doubleDummy || state.ddState == .ready) {
                     
                     // Current played is between 0 and 52
                     

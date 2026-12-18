@@ -506,7 +506,7 @@ class Deal: NSObject, NSCopying {
     }
 }
 
-class Trick : CustomStringConvertible, CustomDebugStringConvertible {
+@Observable class Trick : CustomStringConvertible, CustomDebugStringConvertible {
     var trickNumber: Int
     var onLead: Seat
     var cards: [Card]

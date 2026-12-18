@@ -17,9 +17,7 @@ class Auction: ObservableObject, Equatable {
     @Published private(set) var selected: Int? = nil
     @Published private var bidList: [(bid: Bid?, alerted: Bool, announce: String?)]
     @Published private var skip = 0
-    @Published private(set) var lastAdded: Bool = false { didSet {
-        
-    }}
+    @Published private(set) var lastAdded: Bool = false
     
     init() {
         self.bidList = []
@@ -522,8 +520,10 @@ struct BiddingViewerBids: View {
                     }
                 }
                 .background {
-                    KeyInterceptor(ignoreKeys: otherFocused) { key in
-                        bids.set(selected: processKey(key: key, index: bids.selected ?? bids.count))
+                    if !state.doubleDummy {
+                        KeyInterceptor(ignoreKeys: otherFocused) { key in
+                            bids.set(selected: processKey(key: key, index: bids.selected ?? bids.count))
+                        }
                     }
                 }
             }
