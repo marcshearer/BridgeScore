@@ -54,7 +54,7 @@ import UIKit
     }
     
     var onLead : Seat {
-        get { trickNumber < tricks.count || (trickNumber == tricks.count && cardsPlayed < 4) ? tricks[max(0, trickNumber - (cardsPlayed == 4 ? 0 : 1))].onLead : .unknown }
+        get { tricks.count > 0 && (trickNumber < tricks.count || (trickNumber == tricks.count && cardsPlayed < 4)) ? tricks[max(0, trickNumber - (cardsPlayed == 4 ? 0 : 1))].onLead : .unknown }
         set { }
     }
     
@@ -674,7 +674,7 @@ struct HandViewPlayerBar: View {
             Spacer()
             HStack {
                 Spacer()
-                if state.tricks.count > 0 {
+                if state.tricks.count > 0 && state.ddReady {
                     
                     // Current played is between 0 and 52
                     
@@ -783,7 +783,6 @@ struct HandViewPlayerBar: View {
             if sliderValue != Double(setPoints) {
                 sliderValue = Double(setPoints)
             }
-            print("Total played \(state.totalCardsPlayed)")
         }
     }
     

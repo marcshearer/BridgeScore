@@ -557,11 +557,8 @@ fileprivate struct OverlayFullScreenModifier<OverlayContent: View>: ViewModifier
                         let globalOrigin = proxy.frame(in: .global).origin
                         
                         overlayContent()
-                            .frame(
-                                width: proxy.size.width,
-                                height: proxy.size.height,
-                                alignment: .topLeading
-                            )
+                            .containerRelativeFrame([.horizontal, .vertical])
+                            .frame(alignment: .topLeading)
                             .offset(x: -globalOrigin.x, y: -globalOrigin.y)
                     }
                     .ignoresSafeArea()

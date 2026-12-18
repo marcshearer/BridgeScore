@@ -118,7 +118,7 @@ struct AnalysisViewer: View {
                 Spacer().layoutPriority(999)
                 ZStack {
                     AnalysisBanner(state: state, nextTraveller: nextTraveller, updateOptions: updateAnalysisData, board: $board, traveller: $traveller, handTraveller: $handTraveller, sitting: $sitting, rotated: $rotated, initialSitting: $initialSitting, summaryMode: $summaryMode, stopEdit: $stopEdit, responsiblePicker: $responsiblePicker, dismissView: $dismissView)
-                        .zIndex(3)
+                        //.zIndex(3) removed to allow it to be blacked out in edit bidding and DD analysis
                     VStack {
                         Spacer().frame(height: 88)
                         GeometryReader { bodyGeometry in
@@ -327,7 +327,6 @@ struct AnalysisViewer: View {
                                     .focusable(false)
                                 }
                             }
-                            //.cornerRadius(analysisCornerSize)
                             .frame(width: frame.width + 16, height: frame.height + 96)
                             .offset(x: frame.minX - 8, y: frame.minY - 88)
                         }
