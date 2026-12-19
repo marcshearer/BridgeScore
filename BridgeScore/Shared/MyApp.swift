@@ -8,6 +8,9 @@
 import CloudKit
 import CoreData
 import SwiftUI
+#if !widget
+    import DDSKit
+#endif
 
 class MyApp {
     
@@ -88,6 +91,14 @@ class MyApp {
             // DatabaseUtilities.initialiseAllCoreData()
         
             self.setupDatabase()
+        
+            Task {
+                if MyApp.target == .macOS {
+                    await DoubleDummySolver.shared.configure(maxMemoryMB: 600, maxThreads: 4)
+                } else {
+                    await DoubleDummySolver.shared.configure(maxMemoryMB: 400, maxThreads: 2)
+                }
+            }
         
             // self.setupPreviewData()
             //}

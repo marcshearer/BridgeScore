@@ -30,8 +30,12 @@ import UIKit
         didSet { if ddState == .needsRecalculate && oldValue != .needsRecalculate { recalculateDD += 1 }}
     }
         
+    func getCardsPlayed(trickNumber: Int, cardsPlayed: Int) -> Int {
+        (max(0, min(tricks.count, trickNumber) - 1) * 4) + max(0, min(4, cardsPlayed, (tricks.last?.cards.count ?? 0)))
+    }
+    
     var totalCardsPlayed: Int {
-        get { (max(0, min(tricks.count, trickNumber) - 1) * 4) + max(0, min(4, cardsPlayed, (tricks.last?.cards.count ?? 0))) }
+        get { getCardsPlayed(trickNumber: trickNumber, cardsPlayed: cardsPlayed) }
         set {
             if newValue == 0 {
                 trickNumber = 0
@@ -42,6 +46,18 @@ import UIKit
             } else {
                 trickNumber = ((newValue - 1) / 4) + 1
                 cardsPlayed = (newValue - 1) % 4
+            }
+        }
+    }
+    
+    var divergedCardsPlayed: Int {
+        get {
+            if diverged?.wrongContract ?? false {
+                0
+            } else if let trick = diverged?.trick, let cards = diverged?.card {
+                getCardsPlayed(trickNumber: trick, cardsPlayed: cards)
+            } else {
+                maxCards
             }
         }
     }
@@ -549,12 +565,14 @@ struct HandViewSuit: View {
                         if cards.reduce(false, {$0 || visible($1)}) {
                             ForEach(0..<cards.count, id: \.self) { index in
                                 if visible(cards[index]) {
-                                    let isOptimal = playScore?.isOptimal(cards[index]) ?? false
-                                    Text(cards[index].rankString)
-                                        .if(isOptimal) { view in
+                                    let card = cards[index]
+                                    let isOptimal = playScore?.isOptimal(card) ?? false
+                                    let isDivergent = (state.diverged?.actualPlayed == card) && (state.totalCardsPlayed == state.divergedCardsPlayed)
+                                    Text(card.rankString)
+                                        .if(playScore != nil) { view in
                                             view
                                                 .frame(width:30)
-                                                .palette(.banner)
+                                                .palette(isOptimal ? .banner : (isDivergent ? .highlightTile : .clear))
                                                 .cornerRadius(20)
                                         }
                                         .font(.title2)
@@ -1106,7 +1124,7 @@ struct HandViewOptimum: View {
                             .font(.title3)
                         }
                         if let optimumScore = board.optimumScore {
-                            Spacer().frame(height: 30)
+                            Spacer().frame(minHeight: 0, maxHeight: 20)
                             HStack(spacing: 0) {
                                 Spacer().frame(width: 10)
                                 Text("Par:  ")
@@ -1118,7 +1136,7 @@ struct HandViewOptimum: View {
                             }.font(.title3)
                         }
                     }
-                    Spacer()
+                    Spacer(minLength: 0)
                     if allowDDAnalysis && !editBidding {
                         Button {
                             analyseDD = true
@@ -1132,7 +1150,7 @@ struct HandViewOptimum: View {
                                 .foregroundColor(Palette.handTable.themeText)
                         }
                     }
-                    Spacer()
+                    Spacer(minLength: 0)
                 }
                 .minimumScaleFactor(0.5).overlay(RoundedRectangle(cornerRadius: 4).stroke(Palette.separator.background,  lineWidth: 2)).lineLimit(1)
             }

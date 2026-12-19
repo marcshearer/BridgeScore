@@ -66,7 +66,7 @@ struct DDAnalysisView : View {
                     Text("Calculating...")
                         .font(defaultFont)
                 }
-                Spacer()
+                Spacer().frame(height: 50)
                 if state.ddState != .editing {
                     Centered {
                         BiddingEditorButton(text: "Close") {
@@ -74,7 +74,7 @@ struct DDAnalysisView : View {
                         }
                     }
                 }
-                Spacer().frame(height: 60)
+                Spacer()
             }
         }
         .background {
@@ -167,7 +167,7 @@ struct DDAnalysisView : View {
                         card = nextCard
                     } else {
                         // Diverged at this point
-                        state.diverged = DDDiverged(trick: trickNumber, card: cardNumber, actualPlayed: nextCard, doubleDummyPlayed: card)
+                        state.diverged = DDDiverged(trick: trickNumber + 1, card: cardNumber, actualPlayed: nextCard, doubleDummyPlayed: card)
                     }
                 }
                 
@@ -331,7 +331,14 @@ struct DDAnalysisDivergedView : View {
         DDAnalysisWrapperView {
             VStack(spacing: 0) {
                 if let diverged = state.diverged {
-                    CenteredAttributedText("Actual play diverged from Double Dummy on trick \(diverged.trick + 1) when \(state.tricks[diverged.trick].onLead.offset(by: diverged.card).string) \(diverged.card == 0 ? "led" : "played") the " + diverged.actualPlayed.colorString + " instead of the " + diverged.doubleDummyPlayed.colorString)
+                    let divergedHere = state.totalCardsPlayed == (state.divergedCardsPlayed)
+                    HStack {
+                        Spacer()
+                        let actualCard = divergedHere ? AttributedString(diverged.actualPlayed.string) : diverged.actualPlayed.colorString
+                        Text("Actual play diverged from Double Dummy on \(divergedHere ? "this trick" : "trick \(diverged.trick)") when \(state.tricks[diverged.trick].onLead.offset(by: diverged.card).string) \(diverged.card == 0 ? "led" : "played") the " + actualCard + " instead of an optimal card")
+                        Spacer()
+                    }
+                    .palette(divergedHere ? .highlightTile : .clear)
                 } else {
                     MiddleCenteredText(text: "Actual play did not diverge from Double Dummy")
                 }
