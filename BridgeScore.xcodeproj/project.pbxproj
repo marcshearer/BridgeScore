@@ -194,6 +194,7 @@
 		B2BE9BD027A15B6B002A6F8F /* Inset View.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2BE9BCF27A15B6B002A6F8F /* Inset View.swift */; };
 		B2BF8C2F2D4E06A000586C0B /* BridgeScore WidgetExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = B263B2032D49FDB500E13B04 /* BridgeScore WidgetExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		B2C2CCBB30D7A26E00E49502 /* Bridge Scorecard Logo.png in Resources */ = {isa = PBXBuildFile; fileRef = B2C2CCBA30D7A26E00E49502 /* Bridge Scorecard Logo.png */; };
+		B2C2CCBD30D7CF6C00E49502 /* Floating Rounded Button.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2C2CCBC30D7CF6400E49502 /* Floating Rounded Button.swift */; };
 		B2C4338C27B6646700796F24 /* Scorecard Input View.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2C4338B27B6646700796F24 /* Scorecard Input View.swift */; };
 		B2C4338E27B7B56200796F24 /* Custom Collection View Flow.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2C4338D27B7B56200796F24 /* Custom Collection View Flow.swift */; };
 		B2C4339027B7B59700796F24 /* Custom View Animations.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2C4338F27B7B59700796F24 /* Custom View Animations.swift */; };
@@ -420,6 +421,7 @@
 		B2BBC8B927BBF6BC00D51A26 /* Table View Model.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Table View Model.swift"; sourceTree = "<group>"; };
 		B2BE9BCF27A15B6B002A6F8F /* Inset View.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Inset View.swift"; sourceTree = "<group>"; };
 		B2C2CCBA30D7A26E00E49502 /* Bridge Scorecard Logo.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "Bridge Scorecard Logo.png"; sourceTree = "<group>"; };
+		B2C2CCBC30D7CF6400E49502 /* Floating Rounded Button.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Floating Rounded Button.swift"; sourceTree = "<group>"; };
 		B2C4338B27B6646700796F24 /* Scorecard Input View.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Scorecard Input View.swift"; sourceTree = "<group>"; };
 		B2C4338D27B7B56200796F24 /* Custom Collection View Flow.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "Custom Collection View Flow.swift"; sourceTree = "<group>"; };
 		B2C4338F27B7B59700796F24 /* Custom View Animations.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "Custom View Animations.swift"; sourceTree = "<group>"; };
@@ -843,6 +845,7 @@
 		B2CC509C27BE21D10050F22C /* Reusable UIKit Components */ = {
 			isa = PBXGroup;
 			children = (
+				B2C2CCBC30D7CF6400E49502 /* Floating Rounded Button.swift */,
 				B2B3A59630D51A9E006A52F9 /* Segmented Picker.swift */,
 				B217C8D22F7D1566006F02A3 /* Comment Options View.swift */,
 				B2CC509827BE21060050F22C /* Scroll Picker.swift */,
@@ -1126,6 +1129,7 @@
 				B26BCE382799AD5800B73501 /* Version.swift in Sources */,
 				B25F653C27F0507600FDD6B1 /* Scorecard Traveller View.swift in Sources */,
 				B26BCE3A2799AD6D00B73501 /* Core Data.swift in Sources */,
+				B2C2CCBD30D7CF6C00E49502 /* Floating Rounded Button.swift in Sources */,
 				B26BCE562799AE6400B73501 /* Preview Data.swift in Sources */,
 				B20771142F9CF57200DB6C18 /* Board Summary Managed Object.swift in Sources */,
 				B2100D9827DA449D00CC0130 /* Graph View Class.swift in Sources */,

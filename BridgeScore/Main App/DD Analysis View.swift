@@ -69,7 +69,7 @@ struct DDAnalysisView : View {
                 Spacer().frame(height: 50)
                 if state.ddState != .editing {
                     Centered {
-                        BiddingEditorButton(text: "Close") {
+                        FloatingRoundedButton(text: "Close") {
                             completion()
                         }
                     }
@@ -101,6 +101,7 @@ struct DDAnalysisView : View {
                 initialised = true
                 state.ddState = .calculating
                 sitting = state.declarer.seatPlayer(.lhOpponent)
+                state.ddSelected = nil
                 if let vulnerability = board.vulnerability.ddsVulnerability {
                     await analysis.analyseDeal(pbn: state.deal.pbn, vulnerability: vulnerability)
                     state.tricksMade = analysis.table[state.contract.suit]?[state.declarer] ?? 0
@@ -155,7 +156,7 @@ struct DDAnalysisView : View {
                 try Task.checkCancellation()
                 
                 // Check projected scores for each card left in deal
-                let playScores: DoubleDummyPlayScores = try await analysis.evaluatePosition(remainingDeal: deal, contract: state.contract, trickLeader: onLead, cardsOnTable: Array(trick.cards.prefix(cardNumber)))
+                let playScores: DoubleDummyPlayScores = try await analysis.evaluatePosition(remainingDeal: deal, contract: state.contract, trickLeader: onLead, cardsOnTable: Array(trick.cards.prefix(cardNumber)), optimalOnly: false)
                 trick.playScores[cardNumber] = playScores
                 
                 // Calculate next card - start with any optimal card
@@ -277,7 +278,7 @@ struct DDAnalysisParametersView : View {
             if state.ddState == .editing {
                 Spacer().frame(height: 10)
                 Centered {
-                    BiddingEditorButton(text: changed ? "Update" : "Close", action: recalculate)
+                    FloatingRoundedButton(text: changed ? "Update" : "Close", action: recalculate)
                 }
                 Spacer()
             }
@@ -313,14 +314,32 @@ struct DDAnalysisExpectedView : View {
     var body: some View {
         DDAnalysisWrapperView {
             HStack {
-                Spacer().frame(width: 50)
-                Text("Double Dummy predicts \(state.declarer.string) making \(state.tricksMade) trick\(state.tricksMade == 1 ? "" : "s")")
+                Spacer()
+                if declarerMakesChange != 0 {
+                    Text("Playing the \(state.ddSelected!.colorString) would change the Double Dummy prediction to North making \(state.tricksMade + declarerMakesChange) tricks")
+                } else {
+                    Text("Double Dummy predicts \(state.declarer.string) making \(state.tricksMade) trick\(state.tricksMade == 1 ? "" : "s")")
+                }
                 Spacer()
             }
+            .multilineTextAlignment(.center)
             .frame(height: 60)
             .font(font)
         }
     }
+    
+    var declarerMakesChange : Int {
+        if let playScore = state.playScore, let bestTricks = playScore.bestTricks, let selected = state.ddSelected, let makes = playScore.tricksByCard[selected] {
+            if state.toPlay.pair == state.declarer.pair {
+                return makes - bestTricks
+            } else {
+                return bestTricks - makes
+            }
+        } else {
+            return 0
+        }
+    }
+    
 }
 
 struct DDAnalysisDivergedView : View {
@@ -356,13 +375,27 @@ struct DDAnalysisHandView : View {
     @State var rotated: Int = 0
     
     var body: some View {
-        DDAnalysisWrapperView {
-            HStack(spacing: 0) {
-                @Bindable var bindableState = state
-                HandViewHand(state: state, board: $board, traveller: $traveller, sitting: $bindableState.toPlay, player: .player, rotated: $rotated, background: Palette.handTable, inDoubleDummy: true)
+        HStack {
+            Spacer().frame(minWidth: 10, maxWidth: 100)
+            DDAnalysisWrapperView {
+                HStack(spacing: 0) {
+                    @Bindable var bindableState = state
+                    HandViewHand(state: state, board: $board, traveller: $traveller, sitting: $bindableState.toPlay, player: .player, rotated: $rotated, background: Palette.handTable, inDoubleDummy: true)
+                }
             }
+            .frame(width: 400, height: 250)
+            Spacer().frame(width: 20)
+            VStack(spacing: 0) {
+                let text = state.ddSelected == nil || state.ddSelected == state.nextCard ? "" : "Play " + state.ddSelected!.colorString
+                FloatingRoundedButton(attributedText: text) {
+                    state.replaceCard(card: state.ddSelected)
+                }
+                .disabled(text == "")
+                Spacer()
+            }
+            Spacer()
         }
-        .frame(width: 400, height: 250)
+        .frame(width: 500, height: 250)
     }
 }
 

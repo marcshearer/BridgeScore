@@ -168,17 +168,17 @@ struct BiddingViewerToolbar : View {
         
         VStack(spacing: 20) {
             
-            BiddingEditorButton(text: "Delete") {
+            FloatingRoundedButton(text: "Delete") {
                 bids.removeLast()
             }
             .disabled(bids.selected != bids.count || bids.isEmpty)
             
-            BiddingEditorButton(text: "Clear") {
+            FloatingRoundedButton(text: "Clear") {
                 bids.clear()
             }
             .disabled(bids.isEmpty)
             
-            BiddingEditorButton(text: bids.element(selected).alerted ? "Un-Alert" : "Alert") {
+            FloatingRoundedButton(text: bids.element(selected).alerted ? "Un-Alert" : "Alert") {
                 bids.set(alerted: !bids.element(selected).alerted)
             }
             .disabled(selected == bids.count)
@@ -204,10 +204,10 @@ struct BiddingEditorButtons : View {
             if horizontal {
                 Spacer()
             }
-            BiddingEditorButton(text: "Cancel") {
+            FloatingRoundedButton(text: "Cancel") {
                 cancelEdit(false)
             }
-            BiddingEditorButton(text: "Update") {
+            FloatingRoundedButton(text: "Update") {
                 var message = ""
                 if bids.contract != requiredContract {
                     message = "The contract was \(requiredContract.compact), but the result of this auction is \(bids.contract.compact)"
@@ -222,31 +222,6 @@ struct BiddingEditorButtons : View {
             Spacer()
         }
         .focusable(false)
-    }
-}
-
-struct BiddingEditorButton : View {
-    @Environment(\.isEnabled) private var isEnabled
-    var text: String
-    var focusable: Bool = false
-    var action: ()->()
-    
-    var body : some View {
-        Button {
-            action()
-        } label: {
-            MiddleCentered {
-                Text(text)
-            }
-            .bold()
-            .frame(width: 130, height: 40)
-            .font(inputTitleFont)
-            .palette(isEnabled ? .enabledButton : .disabledButton)
-            .opacity(isEnabled ? 1 : 0.7)
-            .cornerRadius(20)
-        }
-        .focusable(focusable)
-        .focusEffectDisabled(!focusable)
     }
 }
 

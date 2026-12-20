@@ -128,11 +128,12 @@ struct DoubleDummyPlayScores : Hashable {
     let bestTricks: Int?
 
     var anyOptimal: Card? {
-        if bestTricks == nil {
-            tricksByCard.keys.first
-        } else {
-            tricksByCard.first(where: {$0.value == bestTricks})?.key
+        var tricks = tricksByCard
+        if let bestTricks {
+            tricks = tricksByCard.filter({$0.value == bestTricks})
         }
+        let result = tricks.sorted(by: {$0.key.rank < $1.key.rank || ($0.key.rank == $1.key.rank && $0.key.suit < $1.key.suit)}).first?.key
+        return result
     }
     
     func isOptimal(_ card: Card) -> Bool {

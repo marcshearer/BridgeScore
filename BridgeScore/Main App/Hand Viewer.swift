@@ -27,8 +27,9 @@ import UIKit
     var recalculateDD : Int = 0
     var ddChangeId = UUID()             // Used to trigger an update to the DD grid view
     var ddState: DDState = .inactive {
-        didSet { if ddState == .needsRecalculate && oldValue != .needsRecalculate { recalculateDD += 1 }}
-    }
+            didSet { if ddState == .needsRecalculate && oldValue != .needsRecalculate { recalculateDD += 1 }}
+        }
+    var ddSelected: Card? = nil
         
     func getCardsPlayed(trickNumber: Int, cardsPlayed: Int) -> Int {
         (max(0, min(tricks.count, trickNumber) - 1) * 4) + max(0, min(4, cardsPlayed, (tricks.last?.cards.count ?? 0)))
@@ -92,6 +93,34 @@ import UIKit
         contract.level == .passout ? "" : Scorecard.madeString(made: tricksMade - contract.level.tricks)
     }
     
+    var playScore : DoubleDummyPlayScores? {
+        let trickNumber = max(0, trickNumber - (cardsPlayed == 4 ? 0 : 1))
+        let cardNumber = (cardsPlayed == 4 ? 0 : cardsPlayed)
+        if ddState == .ready && (trickNumber < tricks.count || (trickNumber == tricks.count && cardsPlayed <= 3)) {
+            return tricks[trickNumber].playScores[cardNumber]
+        } else {
+            return nil
+        }
+    }
+    
+    var nextCard: Card? {
+        let trickNumber = max(0, trickNumber - (cardsPlayed == 4 ? 0 : 1))
+        let cardNumber = (cardsPlayed == 4 ? 0 : cardsPlayed)
+        if ddState == .ready && (trickNumber < tricks.count || (trickNumber == tricks.count && cardsPlayed <= 3)) {
+            return tricks[trickNumber].cards[cardNumber]
+        } else {
+            return nil
+        }
+    }
+    
+    func replaceCard(card: Card) {
+        let trickNumber = max(0, trickNumber - (cardsPlayed == 4 ? 0 : 1))
+        let cardNumber = (cardsPlayed == 4 ? 0 : cardsPlayed)
+        if ddState == .ready && (trickNumber < tricks.count || (trickNumber == tricks.count && cardsPlayed <= 3)) {
+            tricks[trickNumber].cards[cardNumber] = card
+            
+        }
+    }
     func constructTricks(playData: String, declarer: Seat, trumps: Suit) {
         let data = playData.removingPercentEncoding!.components(separatedBy: "|")
         tricks = []
@@ -300,7 +329,7 @@ struct HandViewer: View {
             bids.set(from: traveller.playData, sitting: sitting, dealer: board.dealer)
         }
         .task(id: board) {
-            if board.doubleDummy.isEmpty || board.optimumScore == nil, let vulnerability = board.vulnerability.ddsVulnerability {
+            if board.doubleDummy.isEmpty || board.optimumScore == nil || board.optimumScore!.declarers.isEmpty, let vulnerability = board.vulnerability.ddsVulnerability {
                 // Calculate double dummy table as it is missing
                 await analysis.analyseDeal(pbn: state.deal.pbn, vulnerability: vulnerability)
                 for declarer in Seat.validCases {
@@ -551,10 +580,7 @@ struct HandViewSuit: View {
     
     var body: some View {
         VStack {
-            let trickNumber = max(0, state.trickNumber - (state.cardsPlayed == 4 ? 0 : 1))
-            let cardNumber = (state.cardsPlayed == 4 ? 0 : state.cardsPlayed)
-            let playScore = (inDoubleDummy && state.ddState == .ready && (state.trickNumber < state.tricks.count || (state.trickNumber == state.tricks.count && state.cardsPlayed <= 3)) ?
-                             state.tricks[trickNumber].playScores[cardNumber] : nil)
+            let playScore = inDoubleDummy ? state.playScore : nil
             Spacer().frame(height: 4)
             HStack(spacing: 2) {
                 Spacer().frame(width: 4)
@@ -569,11 +595,16 @@ struct HandViewSuit: View {
                                     let isOptimal = playScore?.isOptimal(card) ?? false
                                     let isDivergent = (state.diverged?.actualPlayed == card) && (state.totalCardsPlayed == state.divergedCardsPlayed)
                                     Text(card.rankString)
-                                        .if(playScore != nil) { view in
+                                        .if(inDoubleDummy && playScore != nil) { view in
                                             view
-                                                .frame(width:30)
+                                                .frame(width: 30, height: 30)
                                                 .palette(isOptimal ? .banner : (isDivergent ? .highlightTile : .clear))
-                                                .cornerRadius(20)
+                                                .cornerRadius(15)
+                                                .clipShape(RoundedRectangle(cornerRadius: 15, style: .continuous))
+                                                .overlay(
+                                                    RoundedRectangle(cornerRadius: 15, style: .continuous)
+                                                        .stroke(.black, lineWidth: card == state.ddSelected || (state.ddSelected == nil && card == state.nextCard) ? 3 : 0)
+                                                )
                                         }
                                         .font(.title2)
                                         .minimumScaleFactor(0.2)
@@ -581,6 +612,11 @@ struct HandViewSuit: View {
                                         .id(state.ddChangeId)
                                         .if(playScore != nil && !isOptimal) { view in
                                             view.frame(width: 30)
+                                        }
+                                        .onTapGesture {
+                                            if (playScore?.tricksByCard[card] ?? -1) > 0 {
+                                                state.ddSelected = card
+                                            }
                                         }
                                 }
                             }
@@ -590,6 +626,9 @@ struct HandViewSuit: View {
                     }
                 }
                 Spacer()
+            }
+            .onChange(of: state.totalCardsPlayed) {
+                state.ddSelected = nil
             }
         }
     }
