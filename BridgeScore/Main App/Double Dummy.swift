@@ -132,7 +132,7 @@ struct DoubleDummyPlayScores : Hashable {
         if let bestTricks {
             tricks = tricksByCard.filter({$0.value == bestTricks})
         }
-        let result = tricks.sorted(by: {$0.key.rank < $1.key.rank || ($0.key.rank == $1.key.rank && $0.key.suit < $1.key.suit)}).first?.key
+        let result = tricks.sorted(by: {$0.key.rank > $1.key.rank || ($0.key.rank == $1.key.rank && $0.key.suit > $1.key.suit)}).first?.key
         return result
     }
     

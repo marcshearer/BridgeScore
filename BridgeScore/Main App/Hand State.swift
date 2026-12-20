@@ -23,13 +23,14 @@ import DDSKit
     
     // Double dummy
     var doubleDummy = false
-    var analysis = DealAnalysis()
-    var diverged: DDDiverged? = nil
+    var ddAnalysis = DealAnalysis()
+    var ddManualAdjustments: Int = 0
+    var ddDiverged: DDDiverged? = nil
     var ddChangeId = UUID()             // Used to trigger an update to the DD grid view
     var ddState: DDState = .inactive {
-            didSet { if ddState == .needsRecalculate && oldValue != .needsRecalculate { recalculateDD += 1 }}
+            didSet { if ddState == .needsRecalculate && oldValue != .needsRecalculate { ddRecalculate += 1 }}
         }
-    var recalculateDD : Int = 0
+    var ddRecalculate : Int = 0
     var ddSelected: Card? = nil
         
     // MARK: - Helper variables / functions to combine trick numbers and cards played to total cards played etc
@@ -88,12 +89,13 @@ import DDSKit
     // MARK: Extract key state values and play from a traveller
     
     func update(from traveller: TravellerViewModel) {
+        // Sets values outside double dummy
         doubleDummy = false
         contract = traveller.contract
         declarer = traveller.declarer
         tricksMade = traveller.tricksMade
         trickNumber = 0
-        diverged = nil
+        ddDiverged = nil
         constructTricks(playData: traveller.playData, declarer: declarer, trumps: contract.suit)
     }
     
@@ -159,9 +161,9 @@ import DDSKit
     var divergedCardsPlayed: Int {
         // Calculate number of cards played when DD diverges from actual play
         get {
-            if diverged?.reason ?? .nonOptimalPlay == .wrongContract {
+            if ddDiverged?.reason ?? .nonOptimalPlay == .wrongContract {
                 0
-            } else if let trick = diverged?.trick, let cards = diverged?.card {
+            } else if let trick = ddDiverged?.trick, let cards = ddDiverged?.card {
                 getCardsPlayed(trickNumber: trick, cardsPlayed: cards)
             } else {
                 maxCards
@@ -180,11 +182,12 @@ import DDSKit
         }
     }
     
-    func replaceCard(board: BoardViewModel, selectedTraveller: Binding<TravellerViewModel>, card: Card) {
+    func replaceCard(board: BoardViewModel, selectedTraveller: Binding<TravellerViewModel>, card: Card, seat: Seat) {
         // Replace the current card with the card provided and recalculate double dummy play from this point forward
         let trickNumber = max(0, trickNumber - (cardsPlayed == 4 ? 0 : 1))
         let cardNumber = (cardsPlayed == 4 ? 0 : cardsPlayed)
-        if ddState == .ready && (trickNumber < tricks.count || (trickNumber == tricks.count && cardsPlayed <= 3)) {
+        if ddState == .ready && (trickNumber < tricks.count || (trickNumber == tricks.count && cardsPlayed <= 3)),
+           let playScores = tricks[trickNumber].playScores[cardNumber] {
             
             // Need to swap the new card with the card already in that position to keep the deal intact
             if let existingTrickNumber = tricks.firstIndex(where: {$0.cards.contains(card)}),
@@ -194,15 +197,18 @@ import DDSKit
                 tricks[trickNumber].cards[cardNumber] = card
                 tricks[existingTrickNumber].cards[existingCardNumber] = existingCard
                 
+                let ddAdjustment = ((playScores.tricksByCard[card] ?? 0) - (playScores.tricksByCard[existingCard] ?? 0)) * ( seat.pair == declarer.pair ? 1 : -1 )
+                ddManualAdjustments += ddAdjustment
+                
                 if getCardsPlayed(trickNumber: trickNumber + 1, cardsPlayed: cardNumber) <= divergedCardsPlayed {
                     // Change a card before the divergence point - update diverged reason
-                    diverged = DDDiverged(reason: .manualOverride, trick: trickNumber + 1, card: cardNumber)
+                    ddDiverged = DDDiverged(reason: .manualOverride, trick: trickNumber + 1, card: cardNumber)
                 }
                 
                 Task {
                     do {
-                        try await buildTricksFromDoubleDummy(board: board, selectedTraveller: selectedTraveller, after: getCardsPlayed(trickNumber: trickNumber + 1, cardsPlayed: cardNumber) + 1)
                         PlayerBarMovements.forwardCard.move(state: self)
+                        try await buildTricksFromDoubleDummy(board: board, selectedTraveller: selectedTraveller, after: getCardsPlayed(trickNumber: trickNumber + 1, cardsPlayed: cardNumber) + 1)
                     } catch {
                         // TODO Should handle this
                         fatalError()
@@ -220,7 +226,7 @@ import DDSKit
         await Task.yield() // Allow main thread to catch up
 
         if skipCardsPlayed < 0 {
-            diverged = nil
+            ddDiverged = nil
         }
         
         if let myTraveller, selectedTraveller.wrappedValue.playData != "" && tricks.count > 0 && skipCardsPlayed < 0 {
@@ -229,18 +235,19 @@ import DDSKit
         
         if skipCardsPlayed < 0 {
             // Not skipping - initialise everything
-            if diverged == nil {
+            if ddDiverged == nil {
                 contract = selectedTraveller.wrappedValue.contract
             }
             
             // Rebuild play data for this traveller - even if it was for a different contract
             constructTricks(playData: selectedTraveller.wrappedValue.playData, declarer: declarer, trumps: contract.suit)
             
-            // Check against double dummy and overwrite once divergent
+            // Reset tricks
             trickNumber = 0
             cardsPlayed = 0
         }
-        
+ 
+        // Check against double dummy and overwrite once divergent
         let deal = Deal(cards: board.hand, playData: selectedTraveller.wrappedValue.playData)
         var onLead = declarer.leftOpponent
         var lastTrick: Trick? = nil
@@ -265,19 +272,19 @@ import DDSKit
                     // Don't change any tricks / cards until we get to the skip point
                     
                     // Check projected scores for each card left in deal
-                    let playScores: DoubleDummyPlayScores = try await analysis.evaluatePosition(remainingDeal: deal, contract: contract, trickLeader: onLead, cardsOnTable: Array(trick.cards.prefix(cardNumber)), optimalOnly: false)
+                    let playScores: DoubleDummyPlayScores = try await ddAnalysis.evaluatePosition(remainingDeal: deal, contract: contract, trickLeader: onLead, cardsOnTable: Array(trick.cards.prefix(cardNumber)), optimalOnly: false)
                     trick.playScores[cardNumber] = playScores
                     
                     // Calculate next card - start with any optimal card
                     var card = playScores.anyOptimal!
-                    if diverged == nil && cardNumber < trick.cards.count {
+                    if ddDiverged == nil && cardNumber < trick.cards.count {
                         // Still convergent and have a next card - check if it is optimal
                         let nextCard = trick.cards[cardNumber]
                         if playScores.isOptimal(nextCard) {
                             card = nextCard
                         } else {
                             // Diverged at this point
-                            diverged = DDDiverged(trick: trickNumber + 1, card: cardNumber, actualPlayed: nextCard, doubleDummyPlayed: card)
+                            ddDiverged = DDDiverged(trick: trickNumber + 1, card: cardNumber, actualPlayed: nextCard, doubleDummyPlayed: card)
                         }
                     }
                     
@@ -323,7 +330,7 @@ import DDSKit
                 traveller = contractTraveller
             } else {
                 // Can't find play data that matches suit and declarer
-                diverged = DDDiverged(reason: .wrongContract)
+                ddDiverged = DDDiverged(reason: .wrongContract)
             }
         }
         return traveller

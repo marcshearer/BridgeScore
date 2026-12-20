@@ -59,7 +59,7 @@ struct DDAnalysisView : View {
                     Spacer().frame(height: 20)
                     DDAnalysisExpectedView(state: state)
                     Spacer().frame(height: 20)
-                    if state.diverged == nil || state.diverged!.reason != .wrongContract {
+                    if state.ddDiverged == nil || state.ddDiverged!.reason != .wrongContract {
                         DDAnalysisDivergedView(state: state)
                     }
                     Spacer().frame(height: 40)
@@ -94,7 +94,7 @@ struct DDAnalysisView : View {
                 }
             }
         }
-        .task(id: state.recalculateDD) {
+        .task(id: state.ddRecalculate) {
             if !initialised {
                 // Only run this on startup
                 state.doubleDummy = true
@@ -108,8 +108,8 @@ struct DDAnalysisView : View {
                 sitting = state.declarer.seatPlayer(.lhOpponent)
                 state.ddSelected = nil
                 if let vulnerability = board.vulnerability.ddsVulnerability {
-                    await state.analysis.analyseDeal(pbn: state.deal.pbn, vulnerability: vulnerability)
-                    state.tricksMade = state.analysis.table[state.contract.suit]?[state.declarer] ?? 0
+                    await state.ddAnalysis.analyseDeal(pbn: state.deal.pbn, vulnerability: vulnerability)
+                    state.tricksMade = state.ddAnalysis.table[state.contract.suit]?[state.declarer] ?? 0
                 }
                 do {
                     try await state.buildTricksFromDoubleDummy(board: board, selectedTraveller: $selectedTraveller, myTraveller: myTraveller)
@@ -137,46 +137,49 @@ struct DDAnalysisParametersView : View {
         VStack(spacing: 0) {
             DDAnalysisWrapperView {
                 HStack {
-                    Spacer().frame(width: 50)
+
                     if state.ddState == .editing {
-                        VStack {
-                            HStack {
-                                LeadingText("Suit:")
-                                    .frame(width: 100)
-                                    .font(.title2)
-                                SegmentedPicker(options: Suit.validCases, selection: $suit, label: { option, isSelected in
-                                    Text(option.colorString)
-                                        .font(.title)
-                                })
-                                .frame(height: 30)
+                        HStack {
+                            Spacer().frame(width: 20)
+                            VStack {
+                                HStack {
+                                    LeadingText("Suit:")
+                                        .frame(width: 100)
+                                        .font(.title2)
+                                    SegmentedPicker(options: Suit.validCases, selection: $suit, label: { option, isSelected in
+                                        Text(option.colorString)
+                                            .font(.title)
+                                    })
+                                    .frame(height: 30)
+                                }
+                                Spacer().frame(height: 50)
+                                HStack {
+                                    LeadingText("Declarer:")
+                                        .frame(width: 100)
+                                        .font(.title2)
+                                    SegmentedPicker(options: Seat.validCases, selection: $declarer, label: { option, isSelected in
+                                        Text(option.string)
+                                            .font(.title)
+                                    })
+                                    .frame(height: 30)
+                                }
                             }
-                            Spacer().frame(height: 50)
-                            HStack {
-                                LeadingText("Declarer:")
-                                    .frame(width: 100)
-                                    .font(.title2)
-                                SegmentedPicker(options: Seat.validCases, selection: $declarer, label: { option, isSelected in
-                                    Text(option.string)
-                                        .font(.title)
-                                })
-                                .frame(height: 30)
-                            }
+                            Spacer().frame(minWidth: 20, maxWidth: 50)
                         }
                         .frame(height: 200)
                     } else {
                         HStack {
-                            Spacer()
+                            Spacer(minLength: 0)
                             Text("Analysing: " + state.contract.suit.colorString + " contracts by " + state.declarer.string)
                             Spacer().frame(width: 40)
                             CustomButton(text: "Change", color: .highlightButton) {
                                 state.ddState = .editing
                             }
-                            Spacer()
+                            Spacer().frame(width: 40)
                         }
                         .frame(height: 60)
                         .font(font)
                     }
-                    Spacer().frame(width: 50)
                 }
             }
             if state.ddState == .editing {
@@ -202,9 +205,6 @@ struct DDAnalysisParametersView : View {
             state.declarer = declarer
             state.ddState = .needsRecalculate
             selectedTraveller = updateTraveller(board, selectedTraveller, myTraveller)
-            if state.contract != selectedTraveller.contract {
-                state.contract = selectedTraveller.contract
-            }
         } else {
             state.ddState = .ready
         }
@@ -221,6 +221,8 @@ struct DDAnalysisExpectedView : View {
                 Spacer()
                 if declarerMakesChange != 0 {
                     Text("Playing the \(state.ddSelected!.colorString) would change the Double Dummy prediction to North making \(state.tricksMade + declarerMakesChange) tricks")
+                } else if state.ddManualAdjustments != 0 {
+                    Text("Double Dummy predicts \(state.declarer.string) making \(state.tricksMade + state.ddManualAdjustments) trick\(state.tricksMade == 1 ? "" : "s") (originally \(state.tricksMade)) due to manual changes")
                 } else {
                     Text("Double Dummy predicts \(state.declarer.string) making \(state.tricksMade) trick\(state.tricksMade == 1 ? "" : "s")")
                 }
@@ -253,7 +255,7 @@ struct DDAnalysisDivergedView : View {
     var body: some View {
         DDAnalysisWrapperView {
             VStack(spacing: 0) {
-                if let diverged = state.diverged {
+                if let diverged = state.ddDiverged {
                     let divergedHere = state.totalCardsPlayed == (state.divergedCardsPlayed)
                     HStack {
                         let onLead = state.tricks[diverged.trick].onLead.offset(by: diverged.card).string
@@ -299,8 +301,7 @@ struct DDAnalysisHandView : View {
             VStack(spacing: 0) {
                 let text = state.ddSelected == nil || state.ddSelected == state.nextCard ? "" : "Play " + state.ddSelected!.colorString
                 FloatingRoundedButton(attributedText: text) {
-                    state.replaceCard(board: board, selectedTraveller: $traveller, card: state.ddSelected!)
-                    
+                    state.replaceCard(board: board, selectedTraveller: $traveller, card: state.ddSelected!, seat: state.toPlay.offset(by: rotated))
                 }
                 .disabled(text == "")
                 Spacer()

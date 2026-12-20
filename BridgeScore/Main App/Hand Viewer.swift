@@ -104,7 +104,7 @@ struct HandViewer: View {
                     HStack(spacing: 10) {
                         HandViewHand(state: state, board: $board, traveller: $traveller, sitting: $sitting, player: .lhOpponent, rotated: $rotated)
                         VStack(spacing: 0) {
-                            if state.trickNumber > 0 {
+                            if state.trickNumber >= 1 {
                                 HandViewPlay(state: state, board: $board, traveller: $traveller, sitting: $sitting, rotated: $rotated)
                             } else {
                                 HandViewPoints(state: state, board: $board, sitting: $sitting, rotated: $rotated)
@@ -341,6 +341,8 @@ struct HandViewHand: View {
     var background: PaletteColor = Palette.handCards
     var inDoubleDummy: Bool = false
     
+    @State var showPopup = false
+    
     var body: some View {
         ZStack {
             Rectangle().fill(background.background).cornerRadius(6)
@@ -365,6 +367,21 @@ struct HandViewHand: View {
                                 .lineLimit(1)
                                 .foregroundColor(Palette.handPlayer.contrastText)
                             Spacer()
+                            if inDoubleDummy {
+                                Button {
+                                    showPopup = true
+                                } label: {
+                                    Image(systemName: "info.circle")
+                                        .resizable()
+                                        .scaledToFit()
+                                        .foregroundColor(Palette.handPlayer.contrastText)
+                                        .frame(width: 30, height: 30)
+                                }
+                                .popover(isPresented: $showPopup, attachmentAnchor: .rect(.bounds), arrowEdge: .bottom) {
+                                    info()
+                                }
+                            }
+                            Spacer().frame(width: 20)
                         }
                     }
                 }
@@ -374,6 +391,78 @@ struct HandViewHand: View {
                 Spacer()
                 
             }.cornerRadius(6)
+        }
+    }
+    func info() -> some View {
+        HStack {
+            Spacer().frame(width: 20)
+            VStack {
+                Spacer().frame(height: 20)
+                HStack {
+                    Text("A")
+                        .frame(width: 30, height: 30)
+                        .palette(.banner)
+                        .cornerRadius(15)
+                    Spacer().frame(width: 20)
+                    Text("Optimal card")
+                    Spacer()
+                }
+                HStack {
+                    Text("K")
+                        .frame(width: 30, height: 30)
+                        .palette(.banner)
+                        .cornerRadius(15)
+                        .clipShape(RoundedRectangle(cornerRadius: 15, style: .continuous))
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 15, style: .continuous)
+                                .stroke(.black, lineWidth: 3)
+                        )
+                    Spacer().frame(width: 20)
+                    Text("Optimal card which has been selected")
+                    Spacer()
+                }
+                HStack {
+                    Text("Q")
+                        .frame(width: 30, height: 30)
+                        .palette(.highlightTile)
+                        .cornerRadius(15)
+                    Spacer().frame(width: 20)
+                    Text("First non-optimal card from actual play")
+                    Spacer()
+                }
+                HStack {
+                    Text("J")
+                        .frame(width: 30, height: 30)
+                        .cornerRadius(15)
+                    Spacer().frame(width: 20)
+                    Text("Non-optimal card which can be selected")
+                    Spacer()
+                }
+                HStack {
+                    Text("10")
+                        .frame(width: 30, height: 30)
+                        .cornerRadius(15)
+                        .clipShape(RoundedRectangle(cornerRadius: 15, style: .continuous))
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 15, style: .continuous)
+                                .stroke(.black, lineWidth: 3)
+                        )
+                    Spacer().frame(width: 20)
+                    Text("Non-optimal card which has been selected")
+                    Spacer()
+                }
+                HStack {
+                    Text("9")
+                        .frame(width: 30, height: 30)
+                        .cornerRadius(15)
+                        .foregroundColor(Palette.background.faintText)
+                    Spacer().frame(width: 20)
+                    Text("Non-optimal card which cannot be selected")
+                    Spacer()
+                }
+                Spacer().frame(width: 20)
+            }
+            Spacer()
         }
     }
     
@@ -425,8 +514,8 @@ struct HandViewSuit: View {
                                 if visible(cards[index]) {
                                     let card = cards[index]
                                     let isOptimal = playScore?.isOptimal(card) ?? false
-                                    let isInvalid = (playScore?.tricksByCard[card] ?? -1) <= 0
-                                    let isDivergent = (state.diverged?.actualPlayed == card) && (state.totalCardsPlayed == state.divergedCardsPlayed)
+                                    let isInvalid = (playScore?.tricksByCard[card] ?? -1) < 0
+                                    let isDivergent = (state.ddDiverged?.actualPlayed == card) && (state.totalCardsPlayed == state.divergedCardsPlayed)
                                     let palette = (isOptimal ? ThemeBackgroundColorName.banner : (isDivergent ? .highlightTile : .clear))
                                     let textType = (isInvalid ? ThemeTextType.faint : .normal)
                                     Text(card.rankString)
@@ -578,20 +667,26 @@ enum PlayerBarMovements {
             } else {
                 state.cardsPlayed -= 1
             }
+            state.animateTrick = false
         case .backwardTrick:
             state.bidAnnounce = ""
             state.showClaim = false
             set(visible: false)
             if state.trickNumber == 1 {
                 // Go to 0 played
+                state.trickNumber -= 1
                 state.cardsPlayed = 0
             } else {
                 // Go to the end of the previous trick
                 state.cardsPlayed = 4
                 state.trickNumber -= 1
             }
-            Utility.executeAfter(delay: 0.1) {
-                state.animateTrick = true
+            if state.trickNumber > 1 {
+                Utility.executeAfter(delay: 0.1) {
+                    state.animateTrick = true
+                }
+            } else {
+                state.animateTrick = false
             }
         case .forwardCard:
             state.bidAnnounce = ""
@@ -604,6 +699,7 @@ enum PlayerBarMovements {
             } else {
                 state.cardsPlayed += 1
             }
+            state.animateTrick = false
         case .forwardTrick:
             state.bidAnnounce = ""
             state.showClaim = state.claimIsShown
@@ -654,7 +750,7 @@ struct HandViewPlayerBar: View {
                         // Back a trick
                         PlayerBarMovements.backwardTrick.move(state: state)
                     }
-                    Spacer().frame(width: 10)
+                    Spacer().frame(width: 20)
                     
                     if inDoubleDummy {
                         HandViewPlayerButton(name: "backward.frame", disabled: {state.totalCardsPlayed == 0 }) {
@@ -692,7 +788,7 @@ struct HandViewPlayerBar: View {
                         }
                     }
                     
-                    Spacer().frame(width: 10)
+                    Spacer().frame(width: 20)
                     HandViewPlayerButton(name: inDoubleDummy ? "forward" : "arrowtriangle.forward", disabled: { state.totalCardsPlayed == 52 }) {
                         // Forward 1 trick
                         PlayerBarMovements.forwardTrick.move(state: state)
@@ -771,7 +867,7 @@ struct HandViewPlay : View {
                     .frame(width: width, height: height)
                     Spacer().frame(height: 2)
                     HStack {
-                        Spacer()
+                        Spacer(minLength: 0)
                         HStack(spacing: 0) {
                             if state.visible[SeatPlayer.lhOpponent.rawValue] {
                                 let cardNumber = trick.onLead.offset(to: sitting.leftOpponent.offset(by: rotated))
@@ -792,7 +888,7 @@ struct HandViewPlay : View {
                                 }
                             }
                         }.frame(width: width, height: height)
-                        Spacer().frame(width: width + 12)
+                        Spacer(minLength: 0).frame(width: width + 12)
                         HStack(spacing: 0) {
                             if state.visible[SeatPlayer.rhOpponent.rawValue] {
                                 let cardNumber = trick.onLead.offset(to: sitting.rightOpponent.offset(by: rotated))
@@ -813,7 +909,7 @@ struct HandViewPlay : View {
                                 }
                             }
                         }.frame(width: width, height: height)
-                        Spacer()
+                        Spacer(minLength: 0)
                     }
                     Spacer().frame(height: 2)
                     HStack {
@@ -884,7 +980,7 @@ struct HandViewContract: View {
             Spacer()
             Spacer().frame(width: 2)
             VStack {
-                Spacer().frame(height: 30)
+                Spacer().frame(minHeight: 10, maxHeight: 30)
                 VStack {
                     HStack {
                         Spacer()
@@ -914,7 +1010,7 @@ struct HandViewContract: View {
                         .foregroundColor(Palette.handTable.contrastText).font(defaultFont)
                         .frame(height: 40)
                     }
-                    Spacer().frame(height: 20)
+                    Spacer().frame(minHeight: 10, maxHeight: 20)
                 }
             }
             .foregroundColor(Palette.handTable.contrastText)
@@ -999,7 +1095,7 @@ struct HandViewOptimum: View {
                                 Spacer()
                                 Text(suit.colorString).frame(width: 22, height: 22).font(suit == .noTrumps ? .title3 : .title)
                             }
-                            Spacer().frame(width: 10)
+                            Spacer().frame(width: 5)
                         }
                         Spacer().frame(height: 10)
                         ForEach([Seat.north, Seat.south, Seat.east, Seat.west], id: \.self) { declarer in
@@ -1018,7 +1114,7 @@ struct HandViewOptimum: View {
                                         }
                                 }
                                 .foregroundColor(Palette.handTable.text)
-                                Spacer().frame(width: 10)
+                                Spacer().frame(width: 5)
                             }
                             .frame(height: 20)
                             .font(.title3)
