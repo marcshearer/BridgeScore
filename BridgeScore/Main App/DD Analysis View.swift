@@ -15,15 +15,21 @@ public enum DDState {
     case editing
 }
 
+public enum DDDivergeReason {
+    case wrongContract
+    case manualOverride
+    case nonOptimalPlay
+}
+
 @Observable class DDDiverged {
-    let wrongContract: Bool
+    let reason: DDDivergeReason
     let trick: Int
     let card: Int
     let actualPlayed: Card
     let doubleDummyPlayed: Card
     
-    init(wrongContract: Bool = false, trick: Int = -1, card: Int = -1, actualPlayed: Card = Card(), doubleDummyPlayed: Card = Card()) {
-        self.wrongContract = wrongContract
+    init(reason: DDDivergeReason = .nonOptimalPlay, trick: Int = -1, card: Int = -1, actualPlayed: Card = Card(), doubleDummyPlayed: Card = Card()) {
+        self.reason = reason
         self.trick = trick
         self.card = card
         self.actualPlayed = actualPlayed
@@ -39,7 +45,6 @@ struct DDAnalysisView : View {
     var completion: ()->()
     
     @State var sitting: Seat = .unknown
-    @State var analysis = DealAnalysis()
     @FocusState private var isAnalysisFocused: Bool
     @State var initialised: Bool = false
     
@@ -48,13 +53,13 @@ struct DDAnalysisView : View {
             Spacer().frame(height: bannerHeight + bannerBottom)
             VStack(spacing: 0) {
                 if state.ddState == .ready || state.ddState == .editing {
-                    DDAnalysisParametersView(state: state, board: $board, selectedTraveller: $selectedTraveller, updateTraveller: chooseMatchingTraveller)
+                    DDAnalysisParametersView(state: state, board: $board, selectedTraveller: $selectedTraveller, myTraveller: $myTraveller, updateTraveller: state.chooseMatchingTraveller)
                 }
                 if state.ddState == .ready {
                     Spacer().frame(height: 20)
                     DDAnalysisExpectedView(state: state)
                     Spacer().frame(height: 20)
-                    if state.diverged == nil || !state.diverged!.wrongContract {
+                    if state.diverged == nil || state.diverged!.reason != .wrongContract {
                         DDAnalysisDivergedView(state: state)
                     }
                     Spacer().frame(height: 40)
@@ -103,119 +108,17 @@ struct DDAnalysisView : View {
                 sitting = state.declarer.seatPlayer(.lhOpponent)
                 state.ddSelected = nil
                 if let vulnerability = board.vulnerability.ddsVulnerability {
-                    await analysis.analyseDeal(pbn: state.deal.pbn, vulnerability: vulnerability)
-                    state.tricksMade = analysis.table[state.contract.suit]?[state.declarer] ?? 0
+                    await state.analysis.analyseDeal(pbn: state.deal.pbn, vulnerability: vulnerability)
+                    state.tricksMade = state.analysis.table[state.contract.suit]?[state.declarer] ?? 0
                 }
                 do {
-                    try await buildTricksFromDoubleDummy()
+                    try await state.buildTricksFromDoubleDummy(board: board, selectedTraveller: $selectedTraveller, myTraveller: myTraveller)
                 } catch {
                     // TODO: - should probably tidy up at this point
                 }
                 state.ddState = .ready
             }
         }
-    }
-        
-    func buildTricksFromDoubleDummy() async throws {
-        await Task.yield() // Allow main thread to catch up
-        
-        state.diverged = nil
-        
-        if selectedTraveller.playData != "" && state.tricks.count > 0 {
-            // Rebuild tricks from play data and then DD after divergence
-            selectedTraveller = chooseMatchingTraveller(selectedTraveller: selectedTraveller)
-        }
-        if state.diverged == nil {
-            state.contract = selectedTraveller.contract
-        }
-        
-        // Rebuild play data for this traveller - even if it was for a different contract
-        state.constructTricks(playData: selectedTraveller.playData, declarer: state.declarer, trumps: state.contract.suit)
-        
-        // Check against double dummy and overwrite once divergent
-        state.trickNumber = 0
-        state.cardsPlayed = 0
-        let deal = Deal(cards: board.hand, playData: selectedTraveller.playData)
-        var onLead = state.declarer.leftOpponent
-        var lastTrick: Trick? = nil
-        
-        for trickNumber in 0...12 {
-            // Get next trick or create (and append) a new one if there isn't one
-            var trick: Trick
-            if trickNumber < state.tricks.count {
-                trick = state.tricks[trickNumber]
-            } else {
-                let nsTricks = lastTrick?.nsTricks ?? 0
-                trick = Trick(trick: trickNumber, lead: onLead, cards: [], winner: .unknown, nsTricks: nsTricks)
-                state.tricks.append(trick)
-            }
-            trick.onLead = onLead
-            
-            // Now scan cards in trick
-            for cardNumber in 0...3 {
-                try Task.checkCancellation()
-                
-                // Check projected scores for each card left in deal
-                let playScores: DoubleDummyPlayScores = try await analysis.evaluatePosition(remainingDeal: deal, contract: state.contract, trickLeader: onLead, cardsOnTable: Array(trick.cards.prefix(cardNumber)), optimalOnly: false)
-                trick.playScores[cardNumber] = playScores
-                
-                // Calculate next card - start with any optimal card
-                var card = playScores.anyOptimal!
-                if state.diverged == nil && cardNumber < trick.cards.count {
-                    // Still convergent and have a next card - check if it is optimal
-                    let nextCard = trick.cards[cardNumber]
-                    if playScores.isOptimal(nextCard) {
-                        card = nextCard
-                    } else {
-                        // Diverged at this point
-                        state.diverged = DDDiverged(trick: trickNumber + 1, card: cardNumber, actualPlayed: nextCard, doubleDummyPlayed: card)
-                    }
-                }
-                
-                // Set the card played number on the card - to avoid it being referenced before it is ready
-                card.data = (trickNumber * 4) + cardNumber
-                
-                // Add / replace card in the current trick
-                if cardNumber == trick.cards.count {
-                    trick.cards.append(card)
-                } else {
-                    trick.cards[cardNumber] = card
-                }
-                
-                // Remove card from the deal
-                deal.remove(card: card)
-                
-                // If the current trick is now complete then fill in the winner, update the on lead player and update nsTricks
-                if cardNumber == 3 {
-                    trick.updateWinner(trumps: state.contract.suit, onLead: onLead)
-                    trick.nsTricks = (lastTrick?.nsTricks ?? 0) + (trick.winner.pair == .ns ? 1 : 0)
-                    onLead = trick.winner
-
-                    // Finally update last trick
-                    lastTrick = trick
-
-                }
-            }
-        }
-        state.setTrick()
-        state.ddState = .ready
-    }
-    
-    func chooseMatchingTraveller(selectedTraveller: TravellerViewModel) -> TravellerViewModel {
-        var traveller = selectedTraveller
-        if state.contract.suit != selectedTraveller.contract.suit || state.declarer != selectedTraveller.declarer {
-            // Selected traveller doesn't match contract & declarer - Check if my traveller matches
-            if state.contract.suit == myTraveller.contract.suit && state.declarer == myTraveller.declarer {
-                // Matches my traveller - use it
-                traveller = myTraveller
-            } else if let contractTraveller = Scorecard.current.travellers(board: board.boardIndex, session: board.session).first(where: {$0.contract.suit == state.contract.suit && $0.declarer == state.declarer}) {
-                traveller = contractTraveller
-            } else {
-                // Can't find play data that matches suit and declarer
-                state.diverged = DDDiverged(wrongContract: true)
-            }
-        }
-        return traveller
     }
 }
 
@@ -224,7 +127,8 @@ struct DDAnalysisParametersView : View {
     var font: Font = .title2
     @Binding var board: BoardViewModel
     @Binding var selectedTraveller: TravellerViewModel
-    var updateTraveller: ((TravellerViewModel)->(TravellerViewModel))
+    @Binding var myTraveller: TravellerViewModel
+    var updateTraveller: ((BoardViewModel, TravellerViewModel, TravellerViewModel)->(TravellerViewModel))
     
     @State var suit: Suit = .blank
     @State var declarer: Seat = .unknown
@@ -297,7 +201,7 @@ struct DDAnalysisParametersView : View {
             state.contract = Contract(level: level, suit: suit)
             state.declarer = declarer
             state.ddState = .needsRecalculate
-            selectedTraveller = updateTraveller(selectedTraveller)
+            selectedTraveller = updateTraveller(board, selectedTraveller, myTraveller)
             if state.contract != selectedTraveller.contract {
                 state.contract = selectedTraveller.contract
             }
@@ -352,9 +256,16 @@ struct DDAnalysisDivergedView : View {
                 if let diverged = state.diverged {
                     let divergedHere = state.totalCardsPlayed == (state.divergedCardsPlayed)
                     HStack {
-                        Spacer()
+                        let onLead = state.tricks[diverged.trick].onLead.offset(by: diverged.card).string
+                        let divergedTrick = divergedHere ? "this trick" : "trick \(diverged.trick)"
+                        let played = diverged.card == 0 ? "led" : "played"
                         let actualCard = divergedHere ? AttributedString(diverged.actualPlayed.string) : diverged.actualPlayed.colorString
-                        Text("Actual play diverged from Double Dummy on \(divergedHere ? "this trick" : "trick \(diverged.trick)") when \(state.tricks[diverged.trick].onLead.offset(by: diverged.card).string) \(diverged.card == 0 ? "led" : "played") the " + actualCard + " instead of an optimal card")
+                        Spacer()
+                        if diverged.reason == .manualOverride {
+                            Text("Double dummy play sequence was manually modified on \(divergedTrick)")
+                        } else {
+                            Text("Actual play diverged from Double Dummy on \(divergedTrick) when \(onLead) \(played) the " + actualCard + " instead of an optimal card")
+                        }
                         Spacer()
                     }
                     .palette(divergedHere ? .highlightTile : .clear)
@@ -388,7 +299,8 @@ struct DDAnalysisHandView : View {
             VStack(spacing: 0) {
                 let text = state.ddSelected == nil || state.ddSelected == state.nextCard ? "" : "Play " + state.ddSelected!.colorString
                 FloatingRoundedButton(attributedText: text) {
-                    state.replaceCard(card: state.ddSelected)
+                    state.replaceCard(board: board, selectedTraveller: $traveller, card: state.ddSelected!)
+                    
                 }
                 .disabled(text == "")
                 Spacer()

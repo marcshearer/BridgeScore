@@ -8,174 +8,6 @@
 import SwiftUI
 import UIKit
 
-@MainActor @Observable class HandState {
-    var trickNumber = 0
-    var deal = Deal()
-    var tricks: [Trick] = []
-    var visible = Array(repeating: false, count: 4)
-    var cardsPlayed = 0
-    var animateTrick: Bool = false
-    var showClaim = false
-    var bidAnnounce = ""
-    var contract = Contract()
-    var declarer = Seat.unknown
-    var tricksMade: Int = 0
-    var diverged: DDDiverged? = nil
-    
-    // Double dummy
-    var doubleDummy = false
-    var recalculateDD : Int = 0
-    var ddChangeId = UUID()             // Used to trigger an update to the DD grid view
-    var ddState: DDState = .inactive {
-            didSet { if ddState == .needsRecalculate && oldValue != .needsRecalculate { recalculateDD += 1 }}
-        }
-    var ddSelected: Card? = nil
-        
-    func getCardsPlayed(trickNumber: Int, cardsPlayed: Int) -> Int {
-        (max(0, min(tricks.count, trickNumber) - 1) * 4) + max(0, min(4, cardsPlayed, (tricks.last?.cards.count ?? 0)))
-    }
-    
-    var totalCardsPlayed: Int {
-        get { getCardsPlayed(trickNumber: trickNumber, cardsPlayed: cardsPlayed) }
-        set {
-            if newValue == 0 {
-                trickNumber = 0
-                cardsPlayed = 0
-            } else if newValue == 53 {
-                trickNumber = 13
-                cardsPlayed = 4
-            } else {
-                trickNumber = ((newValue - 1) / 4) + 1
-                cardsPlayed = (newValue - 1) % 4
-            }
-        }
-    }
-    
-    var divergedCardsPlayed: Int {
-        get {
-            if diverged?.wrongContract ?? false {
-                0
-            } else if let trick = diverged?.trick, let cards = diverged?.card {
-                getCardsPlayed(trickNumber: trick, cardsPlayed: cards)
-            } else {
-                maxCards
-            }
-        }
-    }
-    
-    var maxCards: Int { tricks.map({ $0.cards.count }).reduce(0,+)}
-    
-    func update(from traveller: TravellerViewModel) {
-        doubleDummy = false
-        contract = traveller.contract
-        declarer = traveller.declarer
-        tricksMade = traveller.tricksMade
-        trickNumber = 0
-        diverged = nil
-        constructTricks(playData: traveller.playData, declarer: declarer, trumps: contract.suit)
-    }
-    
-    var onLead : Seat {
-        get { tricks.count > 0 && (trickNumber < tricks.count || (trickNumber == tricks.count && cardsPlayed < 4)) ? tricks[max(0, trickNumber - (cardsPlayed == 4 ? 0 : 1))].onLead : .unknown }
-        set { }
-    }
-    
-    var toPlay : Seat {
-        get { onLead.offset(by: cardsPlayed) }
-        set { }
-    }
-    
-    var claimIsShown: Bool {
-        return (trickNumber >= tricks.count || (trickNumber == tricks.count - 1 && tricks[trickNumber].cards.count < 3))
-    }
-    
-    var madeString: String {
-        contract.level == .passout ? "" : Scorecard.madeString(made: tricksMade - contract.level.tricks)
-    }
-    
-    var playScore : DoubleDummyPlayScores? {
-        let trickNumber = max(0, trickNumber - (cardsPlayed == 4 ? 0 : 1))
-        let cardNumber = (cardsPlayed == 4 ? 0 : cardsPlayed)
-        if ddState == .ready && (trickNumber < tricks.count || (trickNumber == tricks.count && cardsPlayed <= 3)) {
-            return tricks[trickNumber].playScores[cardNumber]
-        } else {
-            return nil
-        }
-    }
-    
-    var nextCard: Card? {
-        let trickNumber = max(0, trickNumber - (cardsPlayed == 4 ? 0 : 1))
-        let cardNumber = (cardsPlayed == 4 ? 0 : cardsPlayed)
-        if ddState == .ready && (trickNumber < tricks.count || (trickNumber == tricks.count && cardsPlayed <= 3)) {
-            return tricks[trickNumber].cards[cardNumber]
-        } else {
-            return nil
-        }
-    }
-    
-    func replaceCard(card: Card) {
-        let trickNumber = max(0, trickNumber - (cardsPlayed == 4 ? 0 : 1))
-        let cardNumber = (cardsPlayed == 4 ? 0 : cardsPlayed)
-        if ddState == .ready && (trickNumber < tricks.count || (trickNumber == tricks.count && cardsPlayed <= 3)) {
-            tricks[trickNumber].cards[cardNumber] = card
-            
-        }
-    }
-    func constructTricks(playData: String, declarer: Seat, trumps: Suit) {
-        let data = playData.removingPercentEncoding!.components(separatedBy: "|")
-        tricks = []
-        var nsTricks = 0
-        var cards: [Card] = []
-        
-        func saveLast() {
-            if let last = tricks.last {
-                if !cards.isEmpty {
-                    last.cards = cards
-                    last.updateWinner(trumps: trumps, onLead: last.onLead)
-                    if last.winner.pair == .ns {
-                        nsTricks += 1
-                    }
-                    last.nsTricks = nsTricks
-                }
-            }
-        }
-        
-        if playData != "" {
-            for (index, element) in data.enumerated() {
-                if element == "pc" && index + 1 < data.count {
-                    let played = data[index + 1]
-                    if tricks.count == 0 || cards.count == 4 {
-                        saveLast()
-                        let lead = tricks.last?.winner ?? declarer.leftOpponent
-                        tricks.append(Trick(trick: tricks.count + 1, lead: lead, cards: cards, winner: .unknown, nsTricks: 0))
-                        cards = []
-                    }
-                    cards.append(Card(rankString: played.right(1), suitString: played.left(1)))
-                }
-            }
-            saveLast()
-        }
-        setTrick()
-    }
-    
-    func setTrick() {
-        if !deal.hands.isEmpty {
-            for hand in deal.hands.values {
-                for card in hand.cards {
-                    if let trickNumber = tricks.firstIndex(where: {$0.cards.contains(card)}) {
-                        let trick = tricks[trickNumber]
-                        let cardNumber = trick.cards.firstIndex(where: {$0 == card})! + 1
-                        card.data = (trickNumber * 4) + cardNumber
-                        trick.cards[cardNumber - 1].data = card.data
-                    } else {
-                        card.data = 52
-                    }
-                }
-            }
-        }
-    }
-}
-
 struct HandViewerForm: View {
     let state = HandState()
     @State var board: BoardViewModel
@@ -593,12 +425,15 @@ struct HandViewSuit: View {
                                 if visible(cards[index]) {
                                     let card = cards[index]
                                     let isOptimal = playScore?.isOptimal(card) ?? false
+                                    let isInvalid = (playScore?.tricksByCard[card] ?? -1) <= 0
                                     let isDivergent = (state.diverged?.actualPlayed == card) && (state.totalCardsPlayed == state.divergedCardsPlayed)
+                                    let palette = (isOptimal ? ThemeBackgroundColorName.banner : (isDivergent ? .highlightTile : .clear))
+                                    let textType = (isInvalid ? ThemeTextType.faint : .normal)
                                     Text(card.rankString)
                                         .if(inDoubleDummy && playScore != nil) { view in
                                             view
                                                 .frame(width: 30, height: 30)
-                                                .palette(isOptimal ? .banner : (isDivergent ? .highlightTile : .clear))
+                                                .palette(palette, textType)
                                                 .cornerRadius(15)
                                                 .clipShape(RoundedRectangle(cornerRadius: 15, style: .continuous))
                                                 .overlay(
@@ -724,6 +559,79 @@ struct HandViewPoints : View {
     }
 }
 
+enum PlayerBarMovements {
+    case backwardCard
+    case backwardTrick
+    case forwardCard
+    case forwardTrick
+    
+    @MainActor func move(state: HandState) {
+        switch self {
+        case .backwardCard:
+            state.bidAnnounce = ""
+            state.showClaim = false
+            set(visible: true)
+            if state.cardsPlayed <= 1 {
+                // Go to end of previous trick
+                state.cardsPlayed = 4
+                state.trickNumber -= 1
+            } else {
+                state.cardsPlayed -= 1
+            }
+        case .backwardTrick:
+            state.bidAnnounce = ""
+            state.showClaim = false
+            set(visible: false)
+            if state.trickNumber == 1 {
+                // Go to 0 played
+                state.cardsPlayed = 0
+            } else {
+                // Go to the end of the previous trick
+                state.cardsPlayed = 4
+                state.trickNumber -= 1
+            }
+            Utility.executeAfter(delay: 0.1) {
+                state.animateTrick = true
+            }
+        case .forwardCard:
+            state.bidAnnounce = ""
+            state.showClaim = state.claimIsShown
+            set(visible: true)
+            state.trickNumber = max(1, state.trickNumber)
+            if state.cardsPlayed == 4 {
+                state.cardsPlayed = 1
+                state.trickNumber += 1
+            } else {
+                state.cardsPlayed += 1
+            }
+        case .forwardTrick:
+            state.bidAnnounce = ""
+            state.showClaim = state.claimIsShown
+            set(visible: false)
+            if state.totalCardsPlayed == 0 {
+                // Go to the end of trick 1
+                state.trickNumber = 1
+                state.cardsPlayed = 4
+            } else if state.cardsPlayed != 4 {
+                // Go to the end of this trick
+                state.cardsPlayed = 4
+            } else {
+                // Move forward a trick
+                state.trickNumber += 1
+            }
+            Utility.executeAfter(delay: 0.1) {
+                state.animateTrick = true
+            }
+        }
+        
+        func set(visible value: Bool) {
+            for index in 0..<state.visible.count {
+                state.visible[index] = value
+            }
+        }
+    }
+}
+
 struct HandViewPlayerBar: View {
     @Environment(\.presentationMode) var presentationMode: Binding<PresentationMode>
     let state: HandState
@@ -744,36 +652,14 @@ struct HandViewPlayerBar: View {
                     
                     HandViewPlayerButton(name: inDoubleDummy ? "backward" : "arrowtriangle.backward", disabled: { state.totalCardsPlayed == 0 }) {
                         // Back a trick
-                        state.bidAnnounce = ""
-                        state.showClaim = false
-                        set(visible: false)
-                        if state.trickNumber == 1 {
-                            // Go to 0 played
-                            state.cardsPlayed = 0
-                        } else {
-                            // Go to the end of the previous trick
-                            state.cardsPlayed = 4
-                            state.trickNumber -= 1
-                        }
-                        Utility.executeAfter(delay: 0.1) {
-                            state.animateTrick = true
-                        }
+                        PlayerBarMovements.backwardTrick.move(state: state)
                     }
                     Spacer().frame(width: 10)
                     
                     if inDoubleDummy {
                         HandViewPlayerButton(name: "backward.frame", disabled: {state.totalCardsPlayed == 0 }) {
                             // Back a card
-                            state.bidAnnounce = ""
-                            state.showClaim = false
-                            set(visible: true)
-                            if state.cardsPlayed <= 1 {
-                                // Go to end of previous trick
-                                state.cardsPlayed = 4
-                                state.trickNumber -= 1
-                            } else {
-                                state.cardsPlayed -= 1
-                            }
+                            PlayerBarMovements.backwardCard.move(state: state)
                         }
                     }
                     Spacer().frame(width: 6)
@@ -802,39 +688,14 @@ struct HandViewPlayerBar: View {
                         Spacer().frame(width: 6)
                         HandViewPlayerButton(name: "forward.frame", disabled: { state.totalCardsPlayed == 52 }) {
                             // Forward 1 card
-                            state.bidAnnounce = ""
-                            state.showClaim = state.claimIsShown
-                            set(visible: true)
-                            state.trickNumber = max(1, state.trickNumber)
-                            if state.cardsPlayed == 4 {
-                                state.cardsPlayed = 1
-                                state.trickNumber += 1
-                            } else {
-                                state.cardsPlayed += 1
-                            }
+                            PlayerBarMovements.forwardCard.move(state: state)
                         }
                     }
                     
                     Spacer().frame(width: 10)
                     HandViewPlayerButton(name: inDoubleDummy ? "forward" : "arrowtriangle.forward", disabled: { state.totalCardsPlayed == 52 }) {
                         // Forward 1 trick
-                        state.bidAnnounce = ""
-                        state.showClaim = state.claimIsShown
-                        set(visible: false)
-                        if state.totalCardsPlayed == 0 {
-                            // Go to the end of trick 1
-                            state.trickNumber = 1
-                            state.cardsPlayed = 4
-                        } else if state.cardsPlayed != 4 {
-                            // Go to the end of this trick
-                            state.cardsPlayed = 4
-                        } else {
-                            // Move forward a trick
-                            state.trickNumber += 1
-                        }
-                        Utility.executeAfter(delay: 0.1) {
-                            state.animateTrick = true
-                        }
+                        PlayerBarMovements.forwardTrick.move(state: state)
                     }
                     Spacer()
                 }

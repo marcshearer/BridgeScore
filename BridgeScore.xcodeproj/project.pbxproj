@@ -195,6 +195,7 @@
 		B2BF8C2F2D4E06A000586C0B /* BridgeScore WidgetExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = B263B2032D49FDB500E13B04 /* BridgeScore WidgetExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		B2C2CCBB30D7A26E00E49502 /* Bridge Scorecard Logo.png in Resources */ = {isa = PBXBuildFile; fileRef = B2C2CCBA30D7A26E00E49502 /* Bridge Scorecard Logo.png */; };
 		B2C2CCBD30D7CF6C00E49502 /* Floating Rounded Button.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2C2CCBC30D7CF6400E49502 /* Floating Rounded Button.swift */; };
+		B2C2CCBF30D7D75A00E49502 /* Hand State.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2C2CCBE30D7D74C00E49502 /* Hand State.swift */; };
 		B2C4338C27B6646700796F24 /* Scorecard Input View.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2C4338B27B6646700796F24 /* Scorecard Input View.swift */; };
 		B2C4338E27B7B56200796F24 /* Custom Collection View Flow.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2C4338D27B7B56200796F24 /* Custom Collection View Flow.swift */; };
 		B2C4339027B7B59700796F24 /* Custom View Animations.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2C4338F27B7B59700796F24 /* Custom View Animations.swift */; };
@@ -422,6 +423,7 @@
 		B2BE9BCF27A15B6B002A6F8F /* Inset View.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Inset View.swift"; sourceTree = "<group>"; };
 		B2C2CCBA30D7A26E00E49502 /* Bridge Scorecard Logo.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "Bridge Scorecard Logo.png"; sourceTree = "<group>"; };
 		B2C2CCBC30D7CF6400E49502 /* Floating Rounded Button.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Floating Rounded Button.swift"; sourceTree = "<group>"; };
+		B2C2CCBE30D7D74C00E49502 /* Hand State.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Hand State.swift"; sourceTree = "<group>"; };
 		B2C4338B27B6646700796F24 /* Scorecard Input View.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Scorecard Input View.swift"; sourceTree = "<group>"; };
 		B2C4338D27B7B56200796F24 /* Custom Collection View Flow.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "Custom Collection View Flow.swift"; sourceTree = "<group>"; };
 		B2C4338F27B7B59700796F24 /* Custom View Animations.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "Custom View Animations.swift"; sourceTree = "<group>"; };
@@ -744,6 +746,7 @@
 				B26BCE532799AE4D00B73501 /* Master Data.swift */,
 				B2EB3D78279DB80000D64225 /* Scorecard.swift */,
 				B2AB6ECA2AC2CCA900ED002A /* Analysis.swift */,
+				B2C2CCBE30D7D74C00E49502 /* Hand State.swift */,
 				B27AD1322F693ADF00890600 /* Rescore.swift */,
 				B29BBA772D33D0A10032BC2F /* Scorecard Type Classes.swift */,
 				B29BBA792D33D1540032BC2F /* Contract Classes.swift */,
@@ -1179,6 +1182,7 @@
 				B2C4338C27B6646700796F24 /* Scorecard Input View.swift in Sources */,
 				B22D1C332AFA2C6200C8897F /* Key Action Enumeration.swift in Sources */,
 				B26BCE4E2799AD8900B73501 /* Link Presentation.swift in Sources */,
+				B2C2CCBF30D7D75A00E49502 /* Hand State.swift in Sources */,
 				B26BCE74279B236F00B73501 /* Layout Managed Object.swift in Sources */,
 				B22F55452A9CF33F0058443D /* Hand Viewer.swift in Sources */,
 				B22305DE2FBC0BFC005A555E /* Insights Prompt Value View.swift in Sources */,
