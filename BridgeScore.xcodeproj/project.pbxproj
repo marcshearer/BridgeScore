@@ -78,6 +78,7 @@
 		B23F36302FB0DB44009C2AA9 /* Insights Sort Level View.swift in Sources */ = {isa = PBXBuildFile; fileRef = B23F362F2FB0DB3D009C2AA9 /* Insights Sort Level View.swift */; };
 		B23F36332FB37EB1009C2AA9 /* Sort Helpers.swift in Sources */ = {isa = PBXBuildFile; fileRef = B23F36322FB37EAD009C2AA9 /* Sort Helpers.swift */; };
 		B240141A27CCBF2400C3117F /* Scorecard Filter View.swift in Sources */ = {isa = PBXBuildFile; fileRef = B240141927CCBF2400C3117F /* Scorecard Filter View.swift */; };
+		B24972DF30D96D2C0009888D /* Private.plist in Resources */ = {isa = PBXBuildFile; fileRef = B24972DE30D96D2C0009888D /* Private.plist */; };
 		B24BA1E72F73ABEF00A92738 /* Auto Complete View.swift in Sources */ = {isa = PBXBuildFile; fileRef = B24BA1E62F73ABEF00A92738 /* Auto Complete View.swift */; };
 		B24BC3A127F42DD200576D50 /* Scorecard Filter Values.swift in Sources */ = {isa = PBXBuildFile; fileRef = B24BC3A027F42DD200576D50 /* Scorecard Filter Values.swift */; };
 		B24BC3A327F42EEA00576D50 /* Flags.swift in Sources */ = {isa = PBXBuildFile; fileRef = B24BC3A227F42EEA00576D50 /* Flags.swift */; };
@@ -302,6 +303,7 @@
 		B23F362F2FB0DB3D009C2AA9 /* Insights Sort Level View.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Insights Sort Level View.swift"; sourceTree = "<group>"; };
 		B23F36322FB37EAD009C2AA9 /* Sort Helpers.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Sort Helpers.swift"; sourceTree = "<group>"; };
 		B240141927CCBF2400C3117F /* Scorecard Filter View.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Scorecard Filter View.swift"; sourceTree = "<group>"; };
+		B24972DE30D96D2C0009888D /* Private.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Private.plist; sourceTree = "<group>"; };
 		B24BA1E62F73ABEF00A92738 /* Auto Complete View.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Auto Complete View.swift"; sourceTree = "<group>"; };
 		B24BC3A027F42DD200576D50 /* Scorecard Filter Values.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Scorecard Filter Values.swift"; sourceTree = "<group>"; };
 		B24BC3A227F42EEA00576D50 /* Flags.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Flags.swift; sourceTree = "<group>"; };
@@ -621,6 +623,7 @@
 			isa = PBXGroup;
 			children = (
 				B28E4EE927B566300059819C /* Info.plist */,
+				B24972DE30D96D2C0009888D /* Private.plist */,
 				B26BCE70279B188600B73501 /* BridgeScore.xcdatamodeld */,
 				B26BCE2C2799AB6700B73501 /* MyApp.swift */,
 				B26BCE282799AB6700B73501 /* Persistence.swift */,
@@ -976,6 +979,7 @@
 			files = (
 				B22D40A227A2CF3E002F2470 /* Assets.xcassets in Resources */,
 				B23ADBEE27B1CC68001B6B38 /* Notes.txt in Resources */,
+				B24972DF30D96D2C0009888D /* Private.plist in Resources */,
 				B2C2CCBB30D7A26E00E49502 /* Bridge Scorecard Logo.png in Resources */,
 				B26BCE012799A1AE00B73501 /* Preview Assets.xcassets in Resources */,
 				B2D5A03230D6E5150065A28A /* Launch Screen.storyboard in Resources */,
