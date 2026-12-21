@@ -899,7 +899,6 @@ struct HandViewPlay : View {
                                         .cornerRadius(4)
                                         .transition(.opacity)
                                         .lineLimit(1)
-                                        .debugPrint("Trick: \(state.trickNumber) Card: \(card.string) Card No: \(cardNumber) Seq: \(sequence)")
                                     }
                                 }
                             }
