@@ -1,0 +1,6 @@
+# Ignore private configuration file
+BridgeScore/Shared/Private.plist
+
+# XCode internal files
+.DS_Store
+xcuserdata/
