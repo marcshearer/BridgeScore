@@ -207,8 +207,8 @@ import DDSKit
                 
                 Task {
                     do {
-                        PlayerBarMovements.forwardCard.move(state: self)
                         try await buildTricksFromDoubleDummy(board: board, selectedTraveller: selectedTraveller, after: getCardsPlayed(trickNumber: trickNumber + 1, cardsPlayed: cardNumber) + 1)
+                        PlayerBarMovements.forwardCard.move(state: self)
                     } catch {
                         // TODO Should handle this
                         fatalError()
@@ -242,9 +242,11 @@ import DDSKit
             // Rebuild play data for this traveller - even if it was for a different contract
             constructTricks(playData: selectedTraveller.wrappedValue.playData, declarer: declarer, trumps: contract.suit)
             
-            // Reset tricks
+            // Reset tricks etc
             trickNumber = 0
             cardsPlayed = 0
+            ddManualAdjustments = 0
+            ddSelected = nil
         }
  
         // Check against double dummy and overwrite once divergent
