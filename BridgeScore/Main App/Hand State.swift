@@ -36,7 +36,7 @@ import DDSKit
     // MARK: - Helper variables / functions to combine trick numbers and cards played to total cards played etc
     
     func getCardsPlayed(trickNumber: Int, cardsPlayed: Int) -> Int {
-        (max(0, min(tricks.count, trickNumber) - 1) * 4) + max(0, min(4, cardsPlayed, (tricks.last?.cards.count ?? 0)))
+        (max(0, min(tricks.count, trickNumber) - 1) * 4) + max(0, min(cardsPlayed, (trickNumber == tricks.count ? (tricks.last?.cards.count) ?? 0 : 4)))
     }
     
     var totalCardsPlayed: Int {

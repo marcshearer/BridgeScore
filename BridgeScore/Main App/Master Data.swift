@@ -32,22 +32,6 @@ class MasterData: ObservableObject {
         let scorecardMOs = CoreData.fetch(from: ScorecardMO.tableName, sort: [(key: #keyPath(ScorecardMO.date), direction: .descending), (key: #keyPath(ScorecardMO.sequence16), direction: .descending)]) as! [ScorecardMO]
         let bboNameMOs = CoreData.fetch(from: BBONameMO.tableName, sort: (key: #keyPath(BBONameMO.bboName), direction: .ascending)) as! [BBONameMO]
         
-        // Convert declarers
-        let boardMOs = CoreData.fetch(from: BoardMO.tableName,) as! [BoardMO]
-        for boardMO in boardMOs {
-            if let pair = Pair(rawValue: Int(boardMO.optimumDeclarer16)) {
-                if pair != .unknown {
-                    CoreData.update {
-                        boardMO.optimumDeclarerA16 = Int16(pair.seats.first!.rawValue)
-                        boardMO.optimumDeclarerB16 = Int16(pair.seats.last!.rawValue)
-                        boardMO.optimumDeclarer16 = Int16(Pair.unknown.rawValue)
-                    }
-                }
-            }
-        }
-        
-        
-        
         /* Check for orphans
         for entity in MyApp.databaseTables {
             if entity.name! != "Scorecard" {

@@ -114,7 +114,8 @@ struct DDAnalysisView : View {
                 do {
                     try await state.buildTricksFromDoubleDummy(board: board, selectedTraveller: $selectedTraveller, myTraveller: myTraveller)
                 } catch {
-                    // TODO: - should probably tidy up at this point
+                    // TODO: - should probably handle this
+                    fatalError()
                 }
                 state.ddState = .ready
             }
@@ -258,24 +259,32 @@ struct DDAnalysisDivergedView : View {
                 if let diverged = state.ddDiverged {
                     let divergedHere = state.totalCardsPlayed == (state.divergedCardsPlayed)
                     HStack {
-                        let onLead = state.tricks[diverged.trick].onLead.offset(by: diverged.card).string
-                        let divergedTrick = divergedHere ? "this trick" : "trick \(diverged.trick)"
+                        let onLead = state.tricks[diverged.trick - 1].onLead.offset(by: diverged.card).string
+                        let divergedTrick = divergedHere ? "at this point" : "on trick \(diverged.trick)"
                         let played = diverged.card == 0 ? "led" : "played"
                         let actualCard = divergedHere ? AttributedString(diverged.actualPlayed.string) : diverged.actualPlayed.colorString
                         Spacer()
                         if diverged.reason == .manualOverride {
-                            Text("Double dummy play sequence was manually modified on \(divergedTrick)")
+                            Text("Double dummy play sequence was manually modified for \(onLead) \(divergedTrick)")
                         } else {
-                            Text("Actual play diverged from Double Dummy on \(divergedTrick) when \(onLead) \(played) the " + actualCard + " instead of an optimal card")
+                            Text("Actual play diverged from Double Dummy \(divergedTrick) when \(onLead) \(played) the " + actualCard + " instead of an optimal card")
+                        }
+                        if !divergedHere {
+                            Spacer().frame(width: 40)
+                            CustomButton(text: "Show", color: .highlightButton) {
+                                PlayerBarMovements.specificCard(trick: diverged.trick, card: diverged.card).move(state: state)
+                            }
+                            Spacer().frame(width: 40)
                         }
                         Spacer()
                     }
+                    .frame(height: 85)
                     .palette(divergedHere ? .highlightTile : .clear)
                 } else {
                     MiddleCenteredText(text: "Actual play did not diverge from Double Dummy")
+                        .frame(height: 85)
                 }
             }.multilineTextAlignment(.center)
-            .frame(height: 60)
             .font(font)
         }
     }

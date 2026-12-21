@@ -653,9 +653,23 @@ enum PlayerBarMovements {
     case backwardTrick
     case forwardCard
     case forwardTrick
+    case specificCard(trick: Int, card: Int)
     
     @MainActor func move(state: HandState) {
         switch self {
+        case .specificCard(let trickNumber, let cardsPlayed):
+            state.bidAnnounce = ""
+            state.showClaim = false
+            set(visible: false)
+            state.trickNumber = trickNumber
+            state.cardsPlayed = cardsPlayed
+            if state.trickNumber > 1 {
+                Utility.executeAfter(delay: 0.1) {
+                    state.animateTrick = true
+                }
+            } else {
+                state.animateTrick = false
+            }
         case .backwardCard:
             state.bidAnnounce = ""
             state.showClaim = false
@@ -716,6 +730,7 @@ enum PlayerBarMovements {
                 state.trickNumber += 1
             }
             Utility.executeAfter(delay: 0.1) {
+                print("Setting animate: from \(state.animateTrick) to \(true)")
                 state.animateTrick = true
             }
         }
@@ -782,14 +797,14 @@ struct HandViewPlayerBar: View {
                     
                     if inDoubleDummy {
                         Spacer().frame(width: 6)
-                        HandViewPlayerButton(name: "forward.frame", disabled: { state.totalCardsPlayed == 52 }) {
+                        HandViewPlayerButton(name: "forward.frame", disabled: { state.totalCardsPlayed == state.maxCards }) {
                             // Forward 1 card
                             PlayerBarMovements.forwardCard.move(state: state)
                         }
                     }
                     
                     Spacer().frame(width: 20)
-                    HandViewPlayerButton(name: inDoubleDummy ? "forward" : "arrowtriangle.forward", disabled: { state.totalCardsPlayed == 52 }) {
+                    HandViewPlayerButton(name: inDoubleDummy ? "forward" : "arrowtriangle.forward", disabled: { state.totalCardsPlayed == state.maxCards }) {
                         // Forward 1 trick
                         PlayerBarMovements.forwardTrick.move(state: state)
                     }
@@ -841,11 +856,11 @@ struct HandViewPlay : View {
         ZStack {
             Rectangle().fill(.clear)
             if !state.tricks.isEmpty {
-                let trick = state.tricks[max(0, state.trickNumber - 1)]
+                let trick = state.tricks[min(state.tricks.count - 1, max(0, state.trickNumber - 1))]
                 VStack(spacing: 0) {
                     Spacer(minLength: 0)
                     HStack(spacing: 0) {
-                        if state.visible[SeatPlayer.partner.rawValue] {
+                        if state.visible[SeatPlayer.partner.rawValue] || state.trickNumber > state.tricks.count {
                             let cardNumber = trick.onLead.offset(to: sitting.partner.offset(by: rotated))
                             if cardNumber < trick.cards.count {
                                 let card = trick.cards[cardNumber]
@@ -869,7 +884,7 @@ struct HandViewPlay : View {
                     HStack {
                         Spacer(minLength: 0)
                         HStack(spacing: 0) {
-                            if state.visible[SeatPlayer.lhOpponent.rawValue] {
+                            if state.visible[SeatPlayer.lhOpponent.rawValue] || state.trickNumber > state.tricks.count{
                                 let cardNumber = trick.onLead.offset(to: sitting.leftOpponent.offset(by: rotated))
                                 if cardNumber < trick.cards.count {
                                     let card = trick.cards[cardNumber]
@@ -884,13 +899,14 @@ struct HandViewPlay : View {
                                         .cornerRadius(4)
                                         .transition(.opacity)
                                         .lineLimit(1)
+                                        .debugPrint("Trick: \(state.trickNumber) Card: \(card.string) Card No: \(cardNumber) Seq: \(sequence)")
                                     }
                                 }
                             }
                         }.frame(width: width, height: height)
                         Spacer(minLength: 0).frame(width: width + 12)
                         HStack(spacing: 0) {
-                            if state.visible[SeatPlayer.rhOpponent.rawValue] {
+                            if state.visible[SeatPlayer.rhOpponent.rawValue] || state.trickNumber > state.tricks.count {
                                 let cardNumber = trick.onLead.offset(to: sitting.rightOpponent.offset(by: rotated))
                                 if cardNumber < trick.cards.count {
                                     let card = trick.cards[cardNumber]
@@ -914,7 +930,7 @@ struct HandViewPlay : View {
                     Spacer().frame(height: 2)
                     HStack {
                         HStack(spacing: 0) {
-                            if state.visible[SeatPlayer.player.rawValue] {
+                            if state.visible[SeatPlayer.player.rawValue] || state.trickNumber > state.tricks.count {
                                 let cardNumber = trick.onLead.offset(to: sitting.offset(by: rotated))
                                 if cardNumber < trick.cards.count {
                                     let card = trick.cards[cardNumber]
@@ -942,7 +958,13 @@ struct HandViewPlay : View {
         .onChange(of: state.animateTrick) {
             if state.animateTrick {
                 state.animateTrick = false
-                animateTrick()
+                if state.trickNumber <= state.tricks.count {
+                    animateTrick()
+                } else {
+                    for index in 0..<state.visible.count {
+                        state.visible[index] = true
+                    }
+                }
             }
         }
     }
@@ -1032,7 +1054,7 @@ struct HandViewTrickCount: View {
             Spacer().frame(width: 2)
             VStack {
                 Spacer().frame(height: 10)
-                if !state.doubleDummy && (state.showClaim || state.totalCardsPlayed == 52) {
+                if !state.doubleDummy && (state.showClaim || state.totalCardsPlayed == state.maxCards) {
                     Text("\(Values.trickOffset + traveller.contractLevel + traveller.made) tricks \(state.trickNumber != 0 && state.trickNumber < 13 ? "agreed" : "made")").foregroundColor(Palette.handTable.text).bold()
                     Spacer().frame(height: 10)
                     Text((traveller.made == 0 ? "Made exactly" : (traveller.made < 0 ? "Down " : "Made plus ") + "\(abs(traveller.made))"))
