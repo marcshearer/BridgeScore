@@ -9,32 +9,25 @@ import Foundation
 
 enum Private {
     static var geminiAPIKey: String {
-        guard let url = Bundle.main.url(forResource: "Private", withExtension: "plist"),
-              let data = try? Data(contentsOf: url),
-              let dict = try? PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any],
-              let key = dict["Gemini API Key"] as? String else {
-            return ""
-        }
-        return key
+        valueFor(key: "Gemini API Key")
     }
     
     static var claudeAPIKey: String {
-        guard let url = Bundle.main.url(forResource: "Private", withExtension: "plist"),
-              let data = try? Data(contentsOf: url),
-              let dict = try? PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any],
-              let key = dict["Claude API Key"] as? String else {
-            return ""
-        }
-        return key
+        valueFor(key:"Claude API Key")
     }
     
     static var openAIAPIKey: String {
-        guard let url = Bundle.main.url(forResource: "Private", withExtension: "plist"),
-              let data = try? Data(contentsOf: url),
-              let dict = try? PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any],
-              let key = dict["Open AI API Key"] as? String else {
+        valueFor(key: "Open AI API Key")
+    }
+    
+    static func valueFor(key: String) -> String {
+        if let url = Bundle.main.url(forResource: "Private", withExtension: "plist"),
+           let data = try? Data(contentsOf: url),
+           let dict = try? PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any],
+           let result = dict[key] as? String {
+            return result
+        } else {
             return ""
         }
-        return key
     }
 }
