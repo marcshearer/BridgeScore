@@ -54,7 +54,8 @@ class MyApp {
         BBONameMO.entity(),
         OverrideMO.entity(),
         DoubleDummyMO.entity(),
-        BoardSummaryMO.entity()]
+        BoardSummaryMO.entity(),
+        AIAnalysisMO.entity()]
     #endif
     
     static let shared = MyApp()

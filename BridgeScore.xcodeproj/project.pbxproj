@@ -79,6 +79,14 @@
 		B23F36332FB37EB1009C2AA9 /* Sort Helpers.swift in Sources */ = {isa = PBXBuildFile; fileRef = B23F36322FB37EAD009C2AA9 /* Sort Helpers.swift */; };
 		B240141A27CCBF2400C3117F /* Scorecard Filter View.swift in Sources */ = {isa = PBXBuildFile; fileRef = B240141927CCBF2400C3117F /* Scorecard Filter View.swift */; };
 		B24972DF30D96D2C0009888D /* Private.plist in Resources */ = {isa = PBXBuildFile; fileRef = B24972DE30D96D2C0009888D /* Private.plist */; };
+		B24972E230D973F60009888D /* AI Payload.swift in Sources */ = {isa = PBXBuildFile; fileRef = B24972E130D973BC0009888D /* AI Payload.swift */; };
+		B24972E430D97AEF0009888D /* AI Integration.swift in Sources */ = {isa = PBXBuildFile; fileRef = B24972E330D97ADA0009888D /* AI Integration.swift */; };
+		B24972E630DA6F9F0009888D /* Private Keys.swift in Sources */ = {isa = PBXBuildFile; fileRef = B24972E530DA6F950009888D /* Private Keys.swift */; };
+		B24972E730DA6F9F0009888D /* Private Keys.swift in Sources */ = {isa = PBXBuildFile; fileRef = B24972E530DA6F950009888D /* Private Keys.swift */; };
+		B24972E930DA992A0009888D /* AI Analysis View.swift in Sources */ = {isa = PBXBuildFile; fileRef = B24972E830DA99260009888D /* AI Analysis View.swift */; };
+		B24972EB30DAC9030009888D /* AI Analysis Managed Object.swift in Sources */ = {isa = PBXBuildFile; fileRef = B24972EA30DAC8F80009888D /* AI Analysis Managed Object.swift */; };
+		B24972ED30DACA6B0009888D /* AI Analysis View Model.swift in Sources */ = {isa = PBXBuildFile; fileRef = B24972EC30DACA640009888D /* AI Analysis View Model.swift */; };
+		B24972EF30DADC940009888D /* AI Settings.swift in Sources */ = {isa = PBXBuildFile; fileRef = B24972EE30DADC8F0009888D /* AI Settings.swift */; };
 		B24BA1E72F73ABEF00A92738 /* Auto Complete View.swift in Sources */ = {isa = PBXBuildFile; fileRef = B24BA1E62F73ABEF00A92738 /* Auto Complete View.swift */; };
 		B24BC3A127F42DD200576D50 /* Scorecard Filter Values.swift in Sources */ = {isa = PBXBuildFile; fileRef = B24BC3A027F42DD200576D50 /* Scorecard Filter Values.swift */; };
 		B24BC3A327F42EEA00576D50 /* Flags.swift in Sources */ = {isa = PBXBuildFile; fileRef = B24BC3A227F42EEA00576D50 /* Flags.swift */; };
@@ -189,6 +197,9 @@
 		B2B1D58B2B04C29F007A2977 /* Ranking Table Managed Object.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2B1D58A2B04C29F007A2977 /* Ranking Table Managed Object.swift */; };
 		B2B1D58D2B04C3DB007A2977 /* Ranking Table View Model.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2B1D58C2B04C3DB007A2977 /* Ranking Table View Model.swift */; };
 		B2B3A59730D51AA3006A52F9 /* Segmented Picker.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2B3A59630D51A9E006A52F9 /* Segmented Picker.swift */; };
+		B2B87B3C30DBBB64008408FE /* AI Client Protocol.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2B87B3B30DBBB5B008408FE /* AI Client Protocol.swift */; };
+		B2B87B3E30DBBBB2008408FE /* AI Gemini Client.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2B87B3D30DBBBA6008408FE /* AI Gemini Client.swift */; };
+		B2B87B4030DBC2D5008408FE /* AI Claude Client.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2B87B3F30DBC2D0008408FE /* AI Claude Client.swift */; };
 		B2BAD9BB27F75895008D0160 /* Import Framework.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2BAD9BA27F75895008D0160 /* Import Framework.swift */; };
 		B2BBC8B827BBF4B100D51A26 /* Table Managed Object.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2BBC8B727BBF4B100D51A26 /* Table Managed Object.swift */; };
 		B2BBC8BA27BBF6BC00D51A26 /* Table View Model.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2BBC8B927BBF6BC00D51A26 /* Table View Model.swift */; };
@@ -304,6 +315,14 @@
 		B23F36322FB37EAD009C2AA9 /* Sort Helpers.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Sort Helpers.swift"; sourceTree = "<group>"; };
 		B240141927CCBF2400C3117F /* Scorecard Filter View.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Scorecard Filter View.swift"; sourceTree = "<group>"; };
 		B24972DE30D96D2C0009888D /* Private.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Private.plist; sourceTree = "<group>"; };
+		B24972E130D973BC0009888D /* AI Payload.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AI Payload.swift"; sourceTree = "<group>"; };
+		B24972E330D97ADA0009888D /* AI Integration.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AI Integration.swift"; sourceTree = "<group>"; };
+		B24972E530DA6F950009888D /* Private Keys.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Private Keys.swift"; sourceTree = "<group>"; };
+		B24972E830DA99260009888D /* AI Analysis View.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AI Analysis View.swift"; sourceTree = "<group>"; };
+		B24972EA30DAC8F80009888D /* AI Analysis Managed Object.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AI Analysis Managed Object.swift"; sourceTree = "<group>"; };
+		B24972EC30DACA640009888D /* AI Analysis View Model.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AI Analysis View Model.swift"; sourceTree = "<group>"; };
+		B24972EE30DADC8F0009888D /* AI Settings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AI Settings.swift"; sourceTree = "<group>"; };
+		B24972F130DBA6D10009888D /* BridgeScore Version 7.xcdatamodel */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcdatamodel; path = "BridgeScore Version 7.xcdatamodel"; sourceTree = "<group>"; };
 		B24BA1E62F73ABEF00A92738 /* Auto Complete View.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Auto Complete View.swift"; sourceTree = "<group>"; };
 		B24BC3A027F42DD200576D50 /* Scorecard Filter Values.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Scorecard Filter Values.swift"; sourceTree = "<group>"; };
 		B24BC3A227F42EEA00576D50 /* Flags.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Flags.swift; sourceTree = "<group>"; };
@@ -419,6 +438,9 @@
 		B2B1D58A2B04C29F007A2977 /* Ranking Table Managed Object.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Ranking Table Managed Object.swift"; sourceTree = "<group>"; };
 		B2B1D58C2B04C3DB007A2977 /* Ranking Table View Model.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Ranking Table View Model.swift"; sourceTree = "<group>"; };
 		B2B3A59630D51A9E006A52F9 /* Segmented Picker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Segmented Picker.swift"; sourceTree = "<group>"; };
+		B2B87B3B30DBBB5B008408FE /* AI Client Protocol.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AI Client Protocol.swift"; sourceTree = "<group>"; };
+		B2B87B3D30DBBBA6008408FE /* AI Gemini Client.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AI Gemini Client.swift"; sourceTree = "<group>"; };
+		B2B87B3F30DBC2D0008408FE /* AI Claude Client.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AI Claude Client.swift"; sourceTree = "<group>"; };
 		B2BAD9BA27F75895008D0160 /* Import Framework.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Import Framework.swift"; sourceTree = "<group>"; };
 		B2BBC8B727BBF4B100D51A26 /* Table Managed Object.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Table Managed Object.swift"; sourceTree = "<group>"; };
 		B2BBC8B927BBF6BC00D51A26 /* Table View Model.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Table View Model.swift"; sourceTree = "<group>"; };
@@ -523,6 +545,20 @@
 			name = "Obsolete Views";
 			sourceTree = "<group>";
 		};
+		B24972E030D9735A0009888D /* Hand Analysis AI */ = {
+			isa = PBXGroup;
+			children = (
+				B24972E830DA99260009888D /* AI Analysis View.swift */,
+				B24972E330D97ADA0009888D /* AI Integration.swift */,
+				B24972E130D973BC0009888D /* AI Payload.swift */,
+				B2B87B3B30DBBB5B008408FE /* AI Client Protocol.swift */,
+				B2B87B3D30DBBBA6008408FE /* AI Gemini Client.swift */,
+				B2B87B3F30DBC2D0008408FE /* AI Claude Client.swift */,
+				B24972EE30DADC8F0009888D /* AI Settings.swift */,
+			);
+			path = "Hand Analysis AI";
+			sourceTree = "<group>";
+		};
 		B25610152D4E754B005DB22F /* BridgeScore Widget */ = {
 			isa = PBXGroup;
 			children = (
@@ -592,6 +628,7 @@
 				B26BCE252799AA7900B73501 /* View Models */,
 				B23FB1D82FDBC6DD00C47E89 /* Insights */,
 				B23FB1D92FDBC79A00C47E89 /* Insights Views */,
+				B24972E030D9735A0009888D /* Hand Analysis AI */,
 				B26BCE6D279AEB4C00B73501 /* Main Views */,
 				B2BAD9B727F757AA008D0160 /* Imports */,
 				B2A2053327AFBFB900C83C88 /* Setup Views */,
@@ -631,6 +668,7 @@
 				B25610072D4E6A60005DB22F /* Application Declarations.swift */,
 				B26BCE352799AD1700B73501 /* Config.swift */,
 				B2E1B76727DC71E300204CAC /* User Defaults.swift */,
+				B24972E530DA6F950009888D /* Private Keys.swift */,
 			);
 			name = "Standard Components";
 			sourceTree = "<group>";
@@ -651,6 +689,7 @@
 				B2EB3D67279D65CC00D64225 /* Player Managed Object.swift */,
 				B2EB3D69279D666800D64225 /* Location Managed Object.swift */,
 				B2A5A42527E2582F00754061 /* BBO Name Managed Object.swift */,
+				B24972EA30DAC8F80009888D /* AI Analysis Managed Object.swift */,
 			);
 			name = "Managed Object Models";
 			sourceTree = "<group>";
@@ -780,6 +819,7 @@
 				B2EB3D70279D717F00D64225 /* Player View Model.swift */,
 				B2EB3D72279D734700D64225 /* Location View Model.swift */,
 				B2A5A42727E3090300754061 /* BBO Name View Model.swift */,
+				B24972EC30DACA640009888D /* AI Analysis View Model.swift */,
 			);
 			name = "View Models";
 			sourceTree = "<group>";
@@ -997,6 +1037,7 @@
 				B20095E42D4A02180051B8E3 /* Scorecard Managed Object.swift in Sources */,
 				B20095EF2D4A02200051B8E3 /* MyApp.swift in Sources */,
 				B2EBA8B72D5256DC00360ED5 /* View Wrappers.swift in Sources */,
+				B24972E730DA6F9F0009888D /* Private Keys.swift in Sources */,
 				B20095F02D4A02200051B8E3 /* Persistence.swift in Sources */,
 				B2356FA52D511E2B00FC7376 /* Widget Graph.swift in Sources */,
 				B20095F12D4A02200051B8E3 /* Config.swift in Sources */,
@@ -1048,9 +1089,12 @@
 				B2EEFC782AAB5BE4005A1ECA /* Analysis Viewer.swift in Sources */,
 				B2100D9A27DA488200CC0130 /* Stats View.swift in Sources */,
 				B2C4339027B7B59700796F24 /* Custom View Animations.swift in Sources */,
+				B24972EF30DADC940009888D /* AI Settings.swift in Sources */,
 				B2203EB52AE8CCFC00FA27C8 /* input Number Mac.swift in Sources */,
+				B24972E630DA6F9F0009888D /* Private Keys.swift in Sources */,
 				B2A918932ADABF0B00761B66 /* Analysis Summary View.swift in Sources */,
 				B2356FA42D511E2B00FC7376 /* Widget Graph.swift in Sources */,
+				B2B87B4030DBC2D5008408FE /* AI Claude Client.swift in Sources */,
 				B26BCE492799AD8900B73501 /* Palette.swift in Sources */,
 				B256101B2D4E754B005DB22F /* Last Scorecard Widget.swift in Sources */,
 				B256101C2D4E754B005DB22F /* Widget Library.swift in Sources */,
@@ -1059,6 +1103,7 @@
 				B26BCE502799AD8900B73501 /* Other Extensions.swift in Sources */,
 				B26345EB2FBCD43D009377E7 /* Insights Prompt Entry View.swift in Sources */,
 				B26BCE472799AD8900B73501 /* Utility.swift in Sources */,
+				B24972EB30DAC9030009888D /* AI Analysis Managed Object.swift in Sources */,
 				B21CC0BC279FDD3A001AECC1 /* Scorecard Detail View.swift in Sources */,
 				B2A7661C30D045870057BD09 /* Custom Button.swift in Sources */,
 				B2EB3D68279D65CC00D64225 /* Player Managed Object.swift in Sources */,
@@ -1074,6 +1119,7 @@
 				B25AE9E52AA7021600F04229 /* Double Dummy Managed Object.swift in Sources */,
 				B2EB3D75279D73E100D64225 /* Board View Model.swift in Sources */,
 				B22D1C312AFA2C0400C8897F /* First Responder Label.swift in Sources */,
+				B24972E230D973F60009888D /* AI Payload.swift in Sources */,
 				B25610082D4E6A6A005DB22F /* Application Declarations.swift in Sources */,
 				B256D42127EC434100F47322 /* Traveller Managed Object.swift in Sources */,
 				B2E1B76827DC71E300204CAC /* User Defaults.swift in Sources */,
@@ -1118,6 +1164,7 @@
 				B26BCE542799AE4D00B73501 /* Master Data.swift in Sources */,
 				B2B3A59730D51AA3006A52F9 /* Segmented Picker.swift in Sources */,
 				B26BCE4B2799AD8900B73501 /* Date Extensions.swift in Sources */,
+				B2B87B3E30DBBBB2008408FE /* AI Gemini Client.swift in Sources */,
 				B2A2053527AFC2E400C83C88 /* Player Setup View.swift in Sources */,
 				B26BCDFA2799A1AC00B73501 /* Bridge Score App.swift in Sources */,
 				B2AF750D27AD14FD00233693 /* Slide In Menu.swift in Sources */,
@@ -1149,9 +1196,11 @@
 				B213998C27D8AA830098E4A4 /* Seat Picker Popup View.swift in Sources */,
 				B2A4282E2AE790BB000A97AA /* iCloud.swift in Sources */,
 				B26BCE76279BEBA500B73501 /* Scorecard Managed Object.swift in Sources */,
+				B24972E430D97AEF0009888D /* AI Integration.swift in Sources */,
 				B26BCE662799AED700B73501 /* Banner.swift in Sources */,
 				B203F96A27F30BD900DA748A /* Scorecard Web View.swift in Sources */,
 				B2A2053927B01D0000C83C88 /* Location Setup View.swift in Sources */,
+				B24972ED30DACA6B0009888D /* AI Analysis View Model.swift in Sources */,
 				B23F362E2FB0DB01009C2AA9 /* Insights Calculated View.swift in Sources */,
 				B2B1D5892B026C87007A2977 /* Import Usebio.swift in Sources */,
 				B23ADBF427B28D68001B6B38 /* Local Authentication.swift in Sources */,
@@ -1188,6 +1237,7 @@
 				B26BCE4E2799AD8900B73501 /* Link Presentation.swift in Sources */,
 				B2C2CCBF30D7D75A00E49502 /* Hand State.swift in Sources */,
 				B26BCE74279B236F00B73501 /* Layout Managed Object.swift in Sources */,
+				B2B87B3C30DBBB64008408FE /* AI Client Protocol.swift in Sources */,
 				B22F55452A9CF33F0058443D /* Hand Viewer.swift in Sources */,
 				B22305DE2FBC0BFC005A555E /* Insights Prompt Value View.swift in Sources */,
 				B2CC509927BE21060050F22C /* Scroll Picker.swift in Sources */,
@@ -1210,6 +1260,7 @@
 				B23ADBF227B25356001B6B38 /* List Tile View.swift in Sources */,
 				B20B38F227C153280001B45E /* Scorecard Contract Entry View.swift in Sources */,
 				B26BE1402FA878A50002DA80 /* Calculated Values View.swift in Sources */,
+				B24972E930DA992A0009888D /* AI Analysis View.swift in Sources */,
 				B256D42527EC578500F47322 /* Ranking View Model.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -1569,6 +1620,7 @@
 		B26BCE70279B188600B73501 /* BridgeScore.xcdatamodeld */ = {
 			isa = XCVersionGroup;
 			children = (
+				B24972F130DBA6D10009888D /* BridgeScore Version 7.xcdatamodel */,
 				B291525C2FD7FBDC00886446 /* BridgeScore Version 6.xcdatamodel */,
 				B291525B2FD7C89800886446 /* BridgeScore Version 5.xcdatamodel */,
 				B291525A2FD7672600886446 /* BridgeScore Version 4.xcdatamodel */,
@@ -1576,7 +1628,7 @@
 				B23DCA0B2FD2D80A00E92FB4 /* BridgeScore Version 2.xcdatamodel */,
 				B26BCE71279B188600B73501 /* BridgeScore.xcdatamodel */,
 			);
-			currentVersion = B291525C2FD7FBDC00886446 /* BridgeScore Version 6.xcdatamodel */;
+			currentVersion = B24972F130DBA6D10009888D /* BridgeScore Version 7.xcdatamodel */;
 			path = BridgeScore.xcdatamodeld;
 			sourceTree = "<group>";
 			versionGroupType = wrapper.xcdatamodel;

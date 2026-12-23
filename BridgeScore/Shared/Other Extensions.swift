@@ -309,40 +309,69 @@ extension NSAttributedString {
         self.init(string: string, attributes: attributes)
     }
     
-    convenience init(markdown string: String, font: UIFont? = nil) {
+    public enum MarkdownAttributeType {
+        case color
+        case big
+        case bold
+        case italic
+        case underline
+    }
+    
+    convenience init(markdown string: String) {
+        self.init(markdown: string, font: nil, bigFont: nil, color: nil, map: nil)
+    }
+    
+    convenience init(markdown string: String, font: UIFont? = nil, bigFont: UIFont? = nil, color: UIColor? = nil, underlineColor: UIColor? = nil, map: [String: [MarkdownAttributeType]]? = nil) {
         let font = font ?? UIFont.systemFont(ofSize: 17)
-        let tokens = ["@*/",
-                      "**",
-                      "//",
-                      "@@",
-                      "*/",
-                      "@/",
-                      "@*",
-                      "^^"
-                      ]
+        let map: [String: [MarkdownAttributeType]] = map ??
+                ["@*/": [.color, .bold, .italic],
+                 "**" : [.bold],
+                 "//" : [.italic],
+                 "@@" : [.color],
+                 "*/" : [.bold, .italic],
+                 "@/" : [.color],
+                 "@*" : [.color, .bold],
+                 "^^" : [.color, .bold, .big],
+                 "__" : [.underline]]
+        
         let pointSize = font.fontDescriptor.pointSize
-        let boldItalicFont = UIFont(descriptor: font.fontDescriptor.withSymbolicTraits([.traitItalic, .traitBold])! , size: pointSize)
-        let attributes: [[NSAttributedString.Key : Any]] = [
-            [NSAttributedString.Key.foregroundColor: UIColor.red,
-             NSAttributedString.Key.font: boldItalicFont],
+        let bigPointSize = bigFont?.fontDescriptor.pointSize ?? 24
+        let color = color ?? UIColor.red
+        let tokens = Array(map.keys)
+        
+        // Build attribute list
+        var attributes: [[NSAttributedString.Key : Any]] = []
+        for attributeTypes in map.values {
+            var attributeDict: [NSAttributedString.Key : Any] = [:]
             
-            [NSAttributedString.Key.font : UIFont.systemFont(ofSize: pointSize, weight: .bold)],
+            // Font size, bold, italic
+            var size = pointSize
+            if attributeTypes.contains(.big) {
+                size = bigPointSize
+            }
+            if attributeTypes.contains(.bold) && attributeTypes.contains(.italic) {
+                attributeDict[NSAttributedString.Key.font] = UIFont(descriptor: font.fontDescriptor.withSymbolicTraits([.traitItalic, .traitBold])! , size: size)
+            } else if attributeTypes.contains(.bold) {
+                attributeDict[NSAttributedString.Key.font] = UIFont.systemFont(ofSize: size, weight: .bold)
+            } else if attributeTypes.contains(.italic) {
+                attributeDict[NSAttributedString.Key.font] = UIFont.italicSystemFont(ofSize: size)
+            } else {
+                attributeDict[NSAttributedString.Key.font] = UIFont.systemFont(ofSize: size)
+            }
             
-            [NSAttributedString.Key.font: UIFont.italicSystemFont(ofSize: pointSize)],
+            // Color
+            if attributeTypes.contains(.color) {
+                attributeDict[NSAttributedString.Key.foregroundColor] = color
+            }
             
-            [NSAttributedString.Key.foregroundColor: UIColor.red],
+            // Underline
+            if attributeTypes.contains(.underline) {
+                attributeDict[NSAttributedString.Key.underlineStyle] = [NSUnderlineStyle.thick.rawValue]
+                attributeDict[NSAttributedString.Key.underlineColor] = underlineColor ?? UIColor.black
+            }
             
-            [NSAttributedString.Key.font : boldItalicFont],
-            
-            [NSAttributedString.Key.foregroundColor: UIColor.red,
-             NSAttributedString.Key.font: UIFont.italicSystemFont(ofSize: pointSize)],
-            
-            [NSAttributedString.Key.foregroundColor: UIColor.red,
-             NSAttributedString.Key.font: UIFont.systemFont(ofSize: pointSize, weight: .bold)],
-            
-            [NSAttributedString.Key.foregroundColor: UIColor.red,
-             NSAttributedString.Key.font: UIFont.systemFont(ofSize: 24, weight: .bold)]
-        ]
+            attributes.append(attributeDict)
+        }
         self.init(attributedString: NSAttributedString.replace(in: string, tokens: tokens, with: attributes))
     }
     

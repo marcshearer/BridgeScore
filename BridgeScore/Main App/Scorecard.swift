@@ -24,6 +24,7 @@ class Scorecard {
     @Published private(set) var travellerList: [TravellerViewModel] = []
     @Published private(set) var analysisList: [Int:[Pair:Analysis]] = [:] // Board number, Sitting
     @Published private(set) var overrideList: [Int:AnalysisOverride] = [:] // Board number
+    @Published private(set) var aiAnalysisList: [AIAnalysisViewModel] = []
     
     public func rankings(session: Int? = nil, section: Int? = nil, way: Pair? = nil, number: Int? = nil, player: (bboName: String, name: String)? = nil) -> [RankingViewModel] {
         var result = rankingList
@@ -99,6 +100,14 @@ class Scorecard {
         }
     }
     
+    public func aiAnalysis(boardIndex: Int, playerName: String, model: String) -> AIAnalysisViewModel? {
+        if let aiAnalysis = aiAnalysisList.first(where: {$0.boardIndex == boardIndex && $0.playerName == playerName && $0.model == model}) {
+            return aiAnalysis
+        } else {
+            return nil
+        }
+    }
+    
     public var isImported: Bool {
         !rankingList.isEmpty || !travellerList.isEmpty
     }
@@ -138,6 +147,13 @@ class Scorecard {
                 }
                 board.doubleDummyMO[doubleDummyMO.declarer]![doubleDummyMO.suit] = doubleDummyMO
             }
+        }
+        
+        // Load AI Analysis
+        aiAnalysisList = []
+        let aiAnalysisMOs = CoreData.fetch(from: AIAnalysisMO.tableName, filter: scorecardFilter) as! [AIAnalysisMO]
+        for aiAnalysisMO in aiAnalysisMOs {
+            aiAnalysisList.append(AIAnalysisViewModel(scorecard: scorecard, aiAnalysisMO: aiAnalysisMO))
         }
         
             // Load override tricks
@@ -189,6 +205,9 @@ class Scorecard {
         for travellerMO in travellerMOs {
             travellerList.append(TravellerViewModel(scorecard: scorecard, travellerMO: travellerMO))
         }
+        
+        // Load rankings
+        
         
             // Empty analysis
         analysisList = [:]
@@ -322,6 +341,10 @@ class Scorecard {
             }
         }
         travellerList.remove(atOffsets: removeList)
+        
+        for aiAnalysis in aiAnalysisList {
+            save(aiAnalysis: aiAnalysis)
+        }
     }
     
     public func removeAll(scorecard: ScorecardViewModel) {
@@ -345,6 +368,8 @@ class Scorecard {
         }
         
         removeBoardSummaries(scorecard: scorecard)
+        
+        removeAIAnalysis()
         
         clear()
     }
@@ -370,6 +395,14 @@ class Scorecard {
         for traveller in travellers.reversed() {
             if !traveller.isNew {
                 remove(traveller: traveller)
+            }
+        }
+    }
+    
+    public func removeAIAnalysis() {
+        for aiAnalysis in aiAnalysisList.reversed() {
+            if !aiAnalysis.isNew {
+                remove(aiAnalysis: aiAnalysis)
             }
         }
     }
@@ -708,6 +741,41 @@ class Scorecard {
         } else if traveller.changed {
             CoreData.update(updateLogic: {
                 traveller.updateMO()
+            })
+        }
+    }
+    
+    // MARK: - AI Analysis ======================================================================== -
+    
+    public func insert(aiAnalysis: AIAnalysisViewModel) {
+        assert(aiAnalysis.scorecard == scorecard, "AI analysis is not in current scorecard")
+        assert(aiAnalysis.isNew, "Cannot insert AI analysis which already has a managed object")
+        CoreData.update(updateLogic: {
+            aiAnalysis.aiAnalysisMO = AIAnalysisMO()
+            aiAnalysis.updateMO()
+            aiAnalysisList.append(aiAnalysis)
+        })
+    }
+    
+    public func remove(aiAnalysis: AIAnalysisViewModel) {
+        assert(aiAnalysis.scorecard == scorecard, "AI analysis is not in current scorecard")
+        assert(!aiAnalysis.isNew, "Cannot remove AI analysis which doesn't already have a managed object")
+        CoreData.update(updateLogic: {
+            CoreData.context.delete(aiAnalysis.aiAnalysisMO!)
+            aiAnalysisList.removeAll(where: {$0.boardIndex == aiAnalysis.boardIndex && $0.playerName == aiAnalysis.playerName})
+        })
+    }
+    
+    public func save(aiAnalysis: AIAnalysisViewModel) {
+        assert(aiAnalysis.scorecard == scorecard, "AI analysis is not in current scorecard")
+        if aiAnalysis.isNew {
+            CoreData.update(updateLogic: {
+                aiAnalysis.aiAnalysisMO = AIAnalysisMO()
+                aiAnalysis.updateMO()
+            })
+        } else if aiAnalysis.changed {
+            CoreData.update(updateLogic: {
+                aiAnalysis.updateMO()
             })
         }
     }

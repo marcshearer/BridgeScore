@@ -11,6 +11,7 @@ import DDSKit
 @MainActor @Observable class HandState {
     var trickNumber = 0
     var deal = Deal()
+    var sitting: Seat = .unknown
     var tricks: [Trick] = []
     var visible = Array(repeating: false, count: 4)
     var cardsPlayed = 0
@@ -21,8 +22,11 @@ import DDSKit
     var declarer = Seat.unknown
     var tricksMade: Int = 0
     
+    // AI analysis
+    var inAIAnalysis = false
+    
     // Double dummy
-    var doubleDummy = false
+    var inDoubleDummy = false
     var ddAnalysis = DealAnalysis()
     var ddManualAdjustments: Int = 0
     var ddDiverged: DDDiverged? = nil
@@ -79,7 +83,7 @@ import DDSKit
         // Get next card to be played for current trick number and cards played
         let trickNumber = max(0, trickNumber - (cardsPlayed == 4 ? 0 : 1))
         let cardNumber = (cardsPlayed == 4 ? 0 : cardsPlayed)
-        if ddState == .ready && (trickNumber < tricks.count || (trickNumber == tricks.count && cardsPlayed <= 3)) {
+        if inDoubleDummy && ddState == .ready && (trickNumber < tricks.count || (trickNumber == tricks.count && cardsPlayed <= 3)) {
             return tricks[trickNumber].cards[cardNumber]
         } else {
             return nil
@@ -90,7 +94,8 @@ import DDSKit
     
     func update(from traveller: TravellerViewModel) {
         // Sets values outside double dummy
-        doubleDummy = false
+        inDoubleDummy = false
+        inAIAnalysis = false
         contract = traveller.contract
         declarer = traveller.declarer
         tricksMade = traveller.tricksMade
@@ -102,8 +107,15 @@ import DDSKit
     func constructTricks(playData: String, declarer: Seat, trumps: Suit) {
         // Construct tricks from play data
         
+        tricks = HandState.constructTricks(playData: playData, declarer: declarer, trumps: trumps)
+        setTricks()
+    }
+    
+    static func constructTricks(playData: String, declarer: Seat, trumps: Suit) -> [Trick] {
+        // Construct tricks from play data
+        
         let data = playData.removingPercentEncoding!.components(separatedBy: "|")
-        tricks = []
+        var tricks: [Trick] = []
         var nsTricks = 0
         var cards: [Card] = []
         
@@ -135,10 +147,10 @@ import DDSKit
             }
             saveLast()
         }
-        setTrick()
+        return tricks
     }
     
-    func setTrick() {
+    func setTricks() {
         // Write the sequence in which each card was played back to the data field in the card
         if !deal.hands.isEmpty {
             for hand in deal.hands.values {
@@ -175,7 +187,7 @@ import DDSKit
         // Get Play Scores class for current trick number and cards played
         let trickNumber = max(0, trickNumber - (cardsPlayed == 4 ? 0 : 1))
         let cardNumber = (cardsPlayed == 4 ? 0 : cardsPlayed)
-        if ddState == .ready && (trickNumber < tricks.count || (trickNumber == tricks.count && cardsPlayed <= 3)) {
+        if ddState == .ready && tricks.count != 0 && (trickNumber < tricks.count || (trickNumber == tricks.count && cardsPlayed <= 3)) {
             return tricks[trickNumber].playScores[cardNumber]
         } else {
             return nil
@@ -207,7 +219,7 @@ import DDSKit
                 
                 Task {
                     do {
-                        try await buildTricksFromDoubleDummy(board: board, selectedTraveller: selectedTraveller, after: getCardsPlayed(trickNumber: trickNumber + 1, cardsPlayed: cardNumber) + 1)
+                        try await buildTricksFromDoubleDummy(board: board, selectedTraveller: selectedTraveller, sitting: sitting, after: getCardsPlayed(trickNumber: trickNumber + 1, cardsPlayed: cardNumber) + 1)
                         PlayerBarMovements.forwardCard.move(state: self)
                     } catch {
                         // TODO Should handle this
@@ -220,7 +232,7 @@ import DDSKit
     
     // MARK: - Main DD Build
     
-    func buildTricksFromDoubleDummy(board: BoardViewModel, selectedTraveller: Binding<TravellerViewModel>, myTraveller: TravellerViewModel? = nil, after skipCardsPlayed: Int = -1) async throws {
+    func buildTricksFromDoubleDummy(board: BoardViewModel, selectedTraveller: Binding<TravellerViewModel>, myTraveller: TravellerViewModel? = nil, sitting: Seat, after skipCardsPlayed: Int = -1) async throws {
         // Main engine to build the cards played from actual play and (after divergence) double dummy
         
         await Task.yield() // Allow main thread to catch up
@@ -278,7 +290,7 @@ import DDSKit
                     trick.playScores[cardNumber] = playScores
                     
                     // Calculate next card - start with any optimal card
-                    var card = playScores.anyOptimal!
+                    var card = playScores.anyOptimal(preferHigh: sitting.pair == onLead.offset(by: cardNumber).pair)!
                     if ddDiverged == nil && cardNumber < trick.cards.count {
                         // Still convergent and have a next card - check if it is optimal
                         let nextCard = trick.cards[cardNumber]
@@ -316,7 +328,7 @@ import DDSKit
                 deal.remove(card: trick.cards[cardNumber])
             }
         }
-        setTrick()
+        setTricks()
         ddState = .ready
     }
     

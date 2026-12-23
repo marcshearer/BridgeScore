@@ -411,6 +411,15 @@ public enum Vulnerability: Int {
         }
     }
     
+    public var full: String {
+        switch self {
+        case .none:
+            "None"
+        default:
+            string
+        }
+    }
+    
     public var short: String {
         switch self {
         case .unknown:

@@ -423,6 +423,17 @@ public enum ContractDouble: Int, ContractEnumType, Equatable, Comparable, Identi
         }
     }
     
+    var characters: String {
+        switch self {
+        case .undoubled:
+            return ""
+        case .doubled:
+            return "X"
+        case .redoubled:
+            return "XX"
+        }
+    }
+    
     var bold: NSAttributedString {
         switch self {
         case .undoubled:
@@ -512,6 +523,19 @@ infix operator >+: ComparisonPrecedence
     
     public var levelType: LevelType {
         LevelType(level: level, suit: suit)
+    }
+    
+    public var compactCharacters: String {
+        switch level {
+        case .blank:
+            return ""
+        case .passout:
+            return "Pass"
+        case .adjustment:
+            return "Adj"
+        default:
+            return "\(level.short)\(suit.character)\(double.characters)"
+        }
     }
     
     public var compact: String {

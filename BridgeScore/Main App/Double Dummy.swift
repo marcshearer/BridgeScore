@@ -127,12 +127,13 @@ struct DoubleDummyPlayScores : Hashable {
     let tricksByCard: [Card: Int]
     let bestTricks: Int?
 
-    var anyOptimal: Card? {
+    func anyOptimal(preferHigh: Bool) -> Card? {
         var tricks = tricksByCard
         if let bestTricks {
             tricks = tricksByCard.filter({$0.value == bestTricks})
         }
-        let result = tricks.sorted(by: {$0.key.rank > $1.key.rank || ($0.key.rank == $1.key.rank && $0.key.suit > $1.key.suit)}).first?.key
+        let cards = tricks.sorted(by: {$0.key.rank > $1.key.rank || ($0.key.rank == $1.key.rank && $0.key.suit > $1.key.suit)})
+        let result = (preferHigh ? cards.first : cards.last)?.key
         return result
     }
     

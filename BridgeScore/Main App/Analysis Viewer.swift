@@ -96,6 +96,7 @@ struct AnalysisViewer: View {
     var canEditBidding: Binding<Bool> { Binding { traveller.rankingNumber == handTraveller.rankingNumber } set: { (_) in } }
     @State var analyseDD: Bool = false
     @State var allowDDAnalysis: Bool = true
+    @State var aiAnalysis: Bool = false
     @StateObject var bids = Auction()
     
     init(board: BoardViewModel, traveller: TravellerViewModel, sitting: Seat, frame: CGRect, initialYOffset: CGFloat, dismissView: Binding<Bool>) {
@@ -117,7 +118,7 @@ struct AnalysisViewer: View {
             HStack {
                 Spacer().layoutPriority(999)
                 ZStack {
-                    AnalysisBanner(state: state, nextTraveller: nextTraveller, updateOptions: updateAnalysisData, board: $board, traveller: $traveller, handTraveller: $handTraveller, sitting: $sitting, rotated: $rotated, initialSitting: $initialSitting, summaryMode: $summaryMode, stopEdit: $stopEdit, responsiblePicker: $responsiblePicker, dismissView: $dismissView)
+                    AnalysisBanner(state: state, nextTraveller: nextTraveller, updateOptions: updateAnalysisData, board: $board, traveller: $traveller, handTraveller: $handTraveller, sitting: $sitting, rotated: $rotated, initialSitting: $initialSitting, summaryMode: $summaryMode, stopEdit: $stopEdit, responsiblePicker: $responsiblePicker, aiAnalysis: $aiAnalysis, dismissView: $dismissView)
                         //.zIndex(3) removed to allow it to be blacked out in edit bidding and DD analysis
                     VStack {
                         Spacer().frame(height: 88)
@@ -166,7 +167,12 @@ struct AnalysisViewer: View {
                                             allowDDAnalysis = true
                                             state.update(from: handTraveller)
                                         }) {
-                                            ShowDDAnalysis(state: state, board: $board, myTraveller: $traveller, selectedTraveller: $handTraveller, allowDDAnalysis: $allowDDAnalysis, analyseDD: $analyseDD, frames: getFrames(bodyGeometry: bodyGeometry, analysisGeometry: analysisGeometry))
+                                            ShowDDAnalysis(state: state, board: $board, myTraveller: $traveller, selectedTraveller: $handTraveller, allowDDAnalysis: $allowDDAnalysis, analyseDD: $analyseDD, sitting: $sitting, frames: getFrames(bodyGeometry: bodyGeometry, analysisGeometry: analysisGeometry))
+                                        }
+                                        .overlayFullScreen(isPresented: $aiAnalysis, onDismiss: {
+                                        }) {
+                                            let playerName = traveller.ranking(seat: sitting)!.players[sitting]!
+                                            ShowAIAnalysis(state: state, board: $board, traveller: $handTraveller, playerName: playerName, aiAnalysis: $aiAnalysis, frames: getFrames(bodyGeometry: bodyGeometry, analysisGeometry: analysisGeometry))
                                         }
                                     }
                                 }
@@ -276,21 +282,48 @@ struct AnalysisViewer: View {
         @Binding var selectedTraveller: TravellerViewModel
         @Binding var allowDDAnalysis: Bool
         @Binding var analyseDD: Bool
+        @Binding var sitting: Seat
         var frames: (frame: CGRect, bannerFrame: CGRect)
         
         @State var isVisible: Bool = false
         
         var body: some View {
             AnalysisRightHandView(isVisible: $isVisible, frame: frames.frame, bannerFrame: frames.bannerFrame) {
-                DDAnalysisView(state: state, board: $board, myTraveller: $myTraveller, selectedTraveller: $selectedTraveller) {
+                DDAnalysisView(state: state, board: $board, myTraveller: $myTraveller, selectedTraveller: $selectedTraveller, sitting: $sitting) {
                     isVisible = false
                     Utility.executeAfter(delay: 1) {
                         // Wait for dismiss animation to complete
                         withAnimation(.easeInOut(duration: 0.5)) {
                             analyseDD = false
                             state.update(from: selectedTraveller)
-                            state.doubleDummy = false
+                            state.inDoubleDummy = false
                             allowDDAnalysis = true
+                        }
+                    }
+                }
+            }
+        }
+    }
+    
+    struct ShowAIAnalysis : View {
+        let state: HandState
+        @Binding var board: BoardViewModel
+        @Binding var traveller: TravellerViewModel
+        var playerName: String
+        @Binding var aiAnalysis: Bool
+        var frames: (frame: CGRect, bannerFrame: CGRect)
+        
+        @State var isVisible: Bool = false
+        
+        var body: some View {
+            AnalysisRightHandView(isVisible: $isVisible, frame: frames.frame, bannerFrame: frames.bannerFrame) {
+                AIAnalysisView(state: state, traveller: traveller, playerName: playerName, deal: state.deal) {
+                    isVisible = false
+                    Utility.executeAfter(delay: 1) {
+                        // Wait for dismiss animation to complete
+                        withAnimation(.easeInOut(duration: 0.5)) {
+                            aiAnalysis = false
+                            state.inAIAnalysis = false
                         }
                     }
                 }
@@ -384,6 +417,7 @@ struct AnalysisViewer: View {
         @Binding var summaryMode: Bool
         @Binding var stopEdit: Bool
         @Binding var responsiblePicker: Bool
+        @Binding var aiAnalysis: Bool
         @Binding var dismissView: Bool
         @StateObject private var autoComplete = AutoComplete(list: AutoComplete.suitReplaceList(), consider: .trailingAlphaNumeric)
         @Namespace private var autoCompleteNameSpace
@@ -455,7 +489,7 @@ struct AnalysisViewer: View {
                                     .opacity(0.7)
                                 }
                                 Spacer().frame(width: 50)
-                                ButtonBar(state: state, nextTraveller: nextTraveller, otherTable: otherTable, save: save, board: $board, traveller: $handTraveller, sitting: $sitting, initialSitting: initialSitting, summaryMode: $summaryMode, dismissView: $dismissView)
+                                ButtonBar(state: state, nextTraveller: nextTraveller, otherTable: otherTable, save: save, board: $board, traveller: $handTraveller, sitting: $sitting, initialSitting: initialSitting, summaryMode: $summaryMode, aiAnalysis: $aiAnalysis, dismissView: $dismissView)
                                 Spacer().frame(width: 20)
                             }
                             .font(bannerFont).foregroundColor(Palette.banner.text)
@@ -715,6 +749,7 @@ struct AnalysisViewer: View {
         @Binding var sitting: Seat
         @State var initialSitting: Seat
         @Binding var summaryMode: Bool
+        @Binding var aiAnalysis: Bool
         @Binding var dismissView: Bool
         
         var body: some View {
@@ -730,6 +765,13 @@ struct AnalysisViewer: View {
                             }
                     }
                 }
+                Spacer().frame(width: 20)
+                Button {
+                    aiAnalysis = true
+                } label: {
+                    Image(systemName: "sparkles")
+                }
+                .foregroundColor(Palette.banner.text)
                 Spacer().frame(width: 20)
                 Button {
                     save()

@@ -130,7 +130,7 @@ struct HandViewer: View {
                                         HandViewCrossImps(sitting: $sitting, traveller: $traveller)
                                     }
                                     Spacer()
-                                    if !state.doubleDummy && traveller.contract.level != .passout && state.tricks.count > 0 {
+                                    if !state.inDoubleDummy && traveller.contract.level != .passout && state.tricks.count > 0 {
                                         HandViewPlayerBar(state: state, board: $board, traveller: $traveller)
                                             .frame(height: 50)
                                     }
@@ -184,6 +184,7 @@ struct HandViewer: View {
     }
     
     func reflectChange() {
+        state.sitting = sitting
         state.trickNumber = 0
         state.cardsPlayed = 0
         state.deal = Deal(cards: board.hand, playData: traveller.playData)
@@ -730,7 +731,6 @@ enum PlayerBarMovements {
                 state.trickNumber += 1
             }
             Utility.executeAfter(delay: 0.1) {
-                print("Setting animate: from \(state.animateTrick) to \(true)")
                 state.animateTrick = true
             }
         }
@@ -757,7 +757,7 @@ struct HandViewPlayerBar: View {
             Spacer()
             HStack {
                 Spacer()
-                if state.tricks.count > 0 && (!state.doubleDummy || state.ddState == .ready) {
+                if state.tricks.count > 0 && (!state.inDoubleDummy || state.ddState == .ready) && !state.inAIAnalysis {
                     
                     // Current played is between 0 and 52
                     
@@ -1053,7 +1053,7 @@ struct HandViewTrickCount: View {
             Spacer().frame(width: 2)
             VStack {
                 Spacer().frame(height: 10)
-                if !state.doubleDummy && (state.showClaim || state.totalCardsPlayed == state.maxCards) {
+                if !state.inDoubleDummy && (state.showClaim || state.totalCardsPlayed == state.maxCards) {
                     Text("\(Values.trickOffset + traveller.contractLevel + traveller.made) tricks \(state.trickNumber != 0 && state.trickNumber < 13 ? "agreed" : "made")").foregroundColor(Palette.handTable.text).bold()
                     Spacer().frame(height: 10)
                     Text((traveller.made == 0 ? "Made exactly" : (traveller.made < 0 ? "Down " : "Made plus ") + "\(abs(traveller.made))"))
@@ -1154,12 +1154,12 @@ struct HandViewOptimum: View {
                         }
                     }
                     Spacer(minLength: 0)
-                    if allowDDAnalysis && !editBidding {
+                    if allowDDAnalysis && !editBidding && !state.inAIAnalysis {
                         Button {
                             analyseDD = true
                             allowDDAnalysis = false
                         } label: {
-                            CenteredText("Analyse")
+                            CenteredText("DD Analysis")
                                 .lineLimit(2)
                                 .font(defaultFont)
                                 .underline()

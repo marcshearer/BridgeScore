@@ -123,6 +123,14 @@ class Card : CustomStringConvertible, CustomDebugStringConvertible, Hashable {
         return "\(self.rankString)\(self.suit.string)"
     }
     
+    public var characters: String {
+        return "\(self.rankString)\(self.suit.character)"
+    }
+    
+    public var backCharacters: String {
+        return "\(self.suit.character)\(self.rankString)"
+    }
+    
     public var compact: String {
         return "\(self.rankString)\(self.suit.contrast)"
     }

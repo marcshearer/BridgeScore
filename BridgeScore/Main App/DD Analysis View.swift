@@ -42,9 +42,9 @@ struct DDAnalysisView : View {
     @Binding var board: BoardViewModel
     @Binding var myTraveller: TravellerViewModel
     @Binding var selectedTraveller: TravellerViewModel
+    @Binding var sitting: Seat
     var completion: ()->()
     
-    @State var sitting: Seat = .unknown
     @FocusState private var isAnalysisFocused: Bool
     @State var initialised: Bool = false
     
@@ -68,7 +68,7 @@ struct DDAnalysisView : View {
                     DDAnalysisPlayerView(state: state, board: $board, traveller: $selectedTraveller)
                 } else if state.ddState == .calculating {
                     Spacer()
-                    Text("Calculating...")
+                    FloatingRoundedButton(text: "Calculating...", width: 250, height: 70) { }
                         .font(defaultFont)
                 }
                 Spacer().frame(height: 50)
@@ -97,7 +97,7 @@ struct DDAnalysisView : View {
         .task(id: state.ddRecalculate) {
             if !initialised {
                 // Only run this on startup
-                state.doubleDummy = true
+                state.inDoubleDummy = true
                 state.contract.copy(from: selectedTraveller.contract)
                 state.declarer = selectedTraveller.declarer
             }
@@ -105,14 +105,13 @@ struct DDAnalysisView : View {
             if state.ddState == .needsRecalculate || !initialised {
                 initialised = true
                 state.ddState = .calculating
-                sitting = state.declarer.seatPlayer(.lhOpponent)
                 state.ddSelected = nil
                 if let vulnerability = board.vulnerability.ddsVulnerability {
                     await state.ddAnalysis.analyseDeal(pbn: state.deal.pbn, vulnerability: vulnerability)
                     state.tricksMade = state.ddAnalysis.table[state.contract.suit]?[state.declarer] ?? 0
                 }
                 do {
-                    try await state.buildTricksFromDoubleDummy(board: board, selectedTraveller: $selectedTraveller, myTraveller: myTraveller)
+                    try await state.buildTricksFromDoubleDummy(board: board, selectedTraveller: $selectedTraveller, myTraveller: myTraveller, sitting: sitting)
                 } catch {
                     // TODO: - should probably handle this
                     fatalError()

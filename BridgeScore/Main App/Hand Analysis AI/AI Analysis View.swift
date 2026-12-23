@@ -1,0 +1,131 @@
+//
+//  AI Analysis View.swift
+//  BridgeScore
+//
+//  Created by Marc Shearer on 22/12/2026.
+//
+
+import SwiftUI
+
+struct AIAnalysisView : View {
+    var state: HandState
+    var traveller: TravellerViewModel
+    var playerName: String
+    var deal: Deal
+    var completion: ()->()
+    
+    @State var results: String? = nil
+    let map: [String: [NSAttributedString.MarkdownAttributeType]] = ["**": [.bold],
+                                                                     "@@": [.color]]
+    
+    var body: some View {
+        VStack {
+            let scorecard = Scorecard.current.scorecard!
+            let scoreType = scorecard.type.boardScoreType
+            let score = state.sitting.pair == .ns ? traveller.nsScore : scorecard.type.invertScore(score: traveller.nsScore)
+            Spacer().frame(height: bannerHeight + bannerBottom)
+            if let results = results {
+                DDAnalysisWrapperView {
+                    VStack {
+                        Spacer().frame(height: 20)
+                        HStack {
+                            Spacer().frame(width: 50)
+                            Image(systemName: "sparkles")
+                            Spacer().frame(width: 10)
+                            Text("AI Analysis")
+                            Spacer()
+                            Text("\(traveller.contract.compact)\(traveller.declarer.short) \(state.madeString)")
+                            Spacer()
+                            Text("\(scoreType.prefix(score: score))\(score.toString(places: scoreType.places))\(scoreType.suffix)")
+                            Spacer().frame(width: 50)
+                        }
+                        .font(defaultFont).bold()
+                        .foregroundColor(Palette.handPlayer.contrastText)
+                        Spacer().frame(height: 20)
+                        HStack {
+                            Spacer().frame(width: 50)
+                            let attributedResults = AttributedString(NSAttributedString(markdown: results.replacing("♦", with: "@@♦@@").replacing("♥", with: "@@♥@@"), bigFont: boardFont, color: UIColor.red, map: map))
+                            MaxHeightScrollLayout(maxHeight: 550) {
+                                ScrollView {
+                                    Text(attributedResults)
+                                        .frame(width: 520)
+                                        .fixedSize(horizontal: false, vertical: true)
+                                }
+                            }
+                            Spacer()
+                        }
+                        Spacer().frame(height: 30)
+                    }
+                    .frame(width: 600)
+                    .palette(.handTable)
+                }
+            } else {
+                MiddleCentered {
+                    FloatingRoundedButton(text: "Analysing...", width: 250, height: 70) { }
+                        .font(defaultFont)
+                }
+                .frame(height: 300)
+            }
+            Spacer().frame(height: 50)
+            Centered {
+                FloatingRoundedButton(text: "Close") {
+                    completion()
+                }
+            }
+            Spacer()
+        }
+        .background {
+            KeyInterceptor(ignoreKeys: Binding.constant(false)) { key in
+                switch key.keyCode {
+                case .keyboardEscape:
+                    completion()
+                default:
+                    break
+                }
+            }
+        }
+        .task {
+            do {
+                state.inAIAnalysis = true
+                if let existing = Scorecard.current.aiAnalysis(boardIndex: traveller.boardIndex, playerName: playerName, model: AIIntegration.shared.modelId), false {
+                    results = existing.text
+                } else if let payload = await AIIntegration.shared.buildPayload(state: state, traveller: traveller, deal: deal) {
+                    let (text, success) = try await AIIntegration.shared.analyseBoard(payload)
+                    results = text
+                    if success {
+                        if let existing = Scorecard.current.aiAnalysis(boardIndex: traveller.boardIndex, playerName: playerName, model: AIIntegration.shared.modelId) {
+                            existing.model = AIIntegration.shared.modelId
+                            existing.instructVersion = AIIntegration.shared.instructVersion
+                            existing.text = text
+                            existing.save()
+                        } else {
+                            let new = AIAnalysisViewModel(scorecard: Scorecard.current.scorecard!, boardIndex: traveller.boardIndex, playerName: playerName, model: AISettings.defaultModelId, instructVersion: AIIntegration.shared.instructVersion, text: text)
+                            new.insert()
+                        }
+                    } else {
+                        fatalError("Unable to build payload")
+                    }
+                }
+            } catch {
+                
+            }
+        }
+    }
+}
+
+struct MaxHeightScrollLayout: Layout {
+    var maxHeight: CGFloat
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        guard let subview = subviews.first else { return .zero }
+        let idealSize = subview.sizeThatFits(ProposedViewSize(width: proposal.width, height: nil))
+        return CGSize(
+            width: proposal.width ?? idealSize.width,
+            height: min(idealSize.height, maxHeight)
+        )
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        subviews.first?.place(at: bounds.origin, proposal: ProposedViewSize(bounds.size))
+    }
+}

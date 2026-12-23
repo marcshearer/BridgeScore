@@ -12,6 +12,8 @@ struct FloatingRoundedButton : View {
     var attributedText: AttributedString? = nil
     var text: String? = nil
     var focusable: Bool = false
+    var width: CGFloat = 130
+    var height: CGFloat = 40
     var action: ()->()
     
     var body : some View {
@@ -22,11 +24,11 @@ struct FloatingRoundedButton : View {
                 Text(attributedText ?? AttributedString(text!))
             }
             .bold()
-            .frame(width: 130, height: 40)
+            .frame(width: width, height: height)
             .font(inputTitleFont)
             .palette(isEnabled ? .enabledButton : .disabledButton)
             .opacity(isEnabled ? 1 : 0.7)
-            .cornerRadius(20)
+            .cornerRadius(height / 2)
         }
         .focusable(focusable)
         .focusEffectDisabled(!focusable)

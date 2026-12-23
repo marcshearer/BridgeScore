@@ -411,7 +411,7 @@ struct BiddingViewer : View {
                         BiddingViewerTitles(sitting: $sitting, boardNumber: $boardNumber)
                         BiddingViewerBids(state: state, bids: bids, focusedField: _focusedField, sitting: $sitting, boardNumber: $boardNumber, cancelEdit: cancelEdit)
                     }
-                    if (bids.isEmpty || bids.manualAuction) && !bids.inEditMode && canEditBidding && !state.doubleDummy {
+                    if (bids.isEmpty || bids.manualAuction) && !bids.inEditMode && canEditBidding && !state.inDoubleDummy && !state.inAIAnalysis {
                         Spacer()
                         Button {
                             var transaction = Transaction()
@@ -520,7 +520,7 @@ struct BiddingViewerBids: View {
                     }
                 }
                 .background {
-                    if !state.doubleDummy {
+                    if !state.inDoubleDummy && !state.inAIAnalysis {
                         KeyInterceptor(ignoreKeys: otherFocused) { key in
                             bids.set(selected: processKey(key: key, index: bids.selected ?? bids.count))
                         }
@@ -715,7 +715,7 @@ class Bid : Contract {
                 return "r"
             }
         } else {
-            return "\(level.short)\(suit.playData)"
+            return "\(level.short)\(suit.character)"
         }
     }
     
