@@ -87,7 +87,7 @@ struct AIAnalysisView : View {
         .task {
             do {
                 state.inAIAnalysis = true
-                if let existing = Scorecard.current.aiAnalysis(boardIndex: traveller.boardIndex, playerName: playerName, model: AIIntegration.shared.modelId), false {
+                if let existing = Scorecard.current.aiAnalysis(boardIndex: traveller.boardIndex, playerName: playerName, model: AIIntegration.shared.modelId) {
                     results = existing.text
                 } else if let payload = await AIIntegration.shared.buildPayload(state: state, traveller: traveller, deal: deal) {
                     let (text, success) = try await AIIntegration.shared.analyseBoard(payload)

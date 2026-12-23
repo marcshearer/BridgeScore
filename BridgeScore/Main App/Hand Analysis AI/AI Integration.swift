@@ -19,6 +19,8 @@ import SwiftUI
             aiClient = AIGeminiClient()
         case .claude:
             aiClient = AIClaudeClient()
+        case .openAI:
+            aiClient = AIOpenAIClient()
         }
     }
     
@@ -43,7 +45,7 @@ import SwiftUI
             
             do {
                 let playScores: DoubleDummyPlayScores = try await DealAnalysis().evaluatePosition(remainingDeal: deal, contract: myTraveller.contract, trickLeader: myTraveller.declarer.seatPlayer(.lhOpponent), cardsOnTable: [], optimalOnly: false)
-                payload.dealer = board.dealer.short
+                payload.dealer = player(seat: board.dealer, mySeat: sitting)
                 payload.vulnerability = board.vulnerability.full
                 payload.handsPBN = deal.pbn
                 payload.scoringMethod = (scoreType == .percent ? "Matchpoints" : (scoreType == .imp ? "IMPs" : "Other"))
@@ -57,7 +59,7 @@ import SwiftUI
                     var travellerPayload = TravellerPayload()
                     travellerPayload.isCurrentPair = (myTraveller == traveller)
                     travellerPayload.contract = traveller.contract.compactCharacters
-                    travellerPayload.declarer = traveller.declarer.short
+                    travellerPayload.declarer = player(seat: traveller.declarer, mySeat: sitting)
                     travellerPayload.openingLead = traveller.lead
                     travellerPayload.tricksMade = traveller.tricksMade
                     travellerPayload.nsScore = traveller.points(sitting: .north)
@@ -67,11 +69,11 @@ import SwiftUI
                     payload.travellers.append(travellerPayload)
                 }
                 
-                payload.parContract = board.optimumScore?.contract.compactCharacters ?? ""
-                payload.parDeclarer = board.optimumScore?.declarers.first?.pair.short ?? ""
+                payload.optimumContract = board.optimumScore?.contract.compactCharacters ?? ""
+                payload.optimumDeclarer = board.optimumScore?.declarers.first?.pair.short ?? ""
                 let contractTricks = board.optimumScore?.contract.tricks ?? 0
-                payload.parTricks = (board.optimumScore?.made ?? -contractTricks) + contractTricks
-                payload.parNsScore = board.optimumScore?.nsPoints ?? 0
+                payload.optimumTricks = (board.optimumScore?.made ?? -contractTricks) + contractTricks
+                payload.optimumNsScore = board.optimumScore?.nsPoints ?? 0
                 payload.tricksByOpeningLead = tricksByOpeningLead(tricksByCard: playScores.tricksByCard)
                 
                 payload.makeableTricks = makeableTricks(board: board)
@@ -82,13 +84,15 @@ import SwiftUI
                 if !auction.isEmpty {
                     payload.auction = []
                     var toBid = board.dealer
-                    for index in 0..<auction.count {
+                    for index in 1...auction.count {
                         let (bid, _, _) = auction.element(index)
                         if let bid {
                             if bid.level == .blank && bid.double != .undoubled {
-                                payload.auction!.append(AuctionBid(seat: "\(toBid.short)", bid: "\(bid.double.characters)"))
+                                payload.auction!.append(AuctionBid(seat: player(seat: toBid, mySeat: sitting), bid: bid.double.characters))
+                            } else if bid.level != .blank {
+                                payload.auction!.append(AuctionBid(seat: player(seat: toBid, mySeat: sitting), bid: "\(bid.compactCharacters)"))
                             } else {
-                                payload.auction!.append(AuctionBid(seat: "\(toBid.short)", bid: "\(bid.compactCharacters)"))
+                                payload.auction!.append(AuctionBid(seat: player(seat: toBid, mySeat: sitting), bid: "Pass"))
                             }
                         }
                         toBid = toBid.offset(by: 1)
@@ -102,9 +106,9 @@ import SwiftUI
                     for trick in tricks {
                         var cards: [PlayCard] = []
                         for (index, card) in trick.cards.enumerated() {
-                            cards.append(PlayCard(seat: "\(trick.onLead.offset(by: index).short)", card: "\(card.characters)"))
+                            cards.append(PlayCard(seat: player(seat: trick.onLead.offset(by: index), mySeat: sitting), card: card.characters))
                         }
-                        payload.playData?.append(cards)
+                        payload.playData?.append(PlayTrick(trick: "Trick \(trick.trickNumber)", cards: cards, wonBy: player(seat: trick.winner, mySeat: sitting)))
                     }
                 }
                 
@@ -118,6 +122,25 @@ import SwiftUI
             }
         }
         return payloadJSON
+    }
+    
+    func player(seat: Seat, mySeat: Seat) -> String {
+        var seatPlayer: String
+        switch seat {
+        case mySeat:
+            if mySeat == .unknown {
+                seatPlayer = ""
+            } else {
+                seatPlayer = "You"
+            }
+        case mySeat.partner:
+            seatPlayer = "Partner"
+        case mySeat.leftOpponent, mySeat.rightOpponent:
+            seatPlayer = "Opponent"
+        default:
+            seatPlayer = ""
+        }
+        return "\(seat.short) (\(seatPlayer))"
     }
     
     func makeableTricks(board: BoardViewModel) -> [String : [String : Int]]? {

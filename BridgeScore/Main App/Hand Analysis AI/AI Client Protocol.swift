@@ -25,4 +25,5 @@ extension AIClient {
 enum AIClientId {
     case gemini
     case claude
+    case openAI
 }

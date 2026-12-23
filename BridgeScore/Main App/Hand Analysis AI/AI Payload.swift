@@ -28,17 +28,17 @@ struct BoardAnalysisPayload: Codable {
     var travellers: [TravellerPayload] = []
     
     // DDS ground truth (computed once for tALhe board)
-    var parContract: String = ""          // e.g. "4S", "3NTX", "Pass"
-    var parDeclarer: String = ""          // e.g. "NS", "EW"
-    var parTricks: Int = 0                // 0...13
-    var parNsScore: Int = 0               // e.g. 130, 420, 630
+    var optimumContract: String = ""          // e.g. "4S", "3NTX", "Pass"
+    var optimumDeclarer: String = ""          // e.g. "NS", "EW"
+    var optimumTricks: Int = 0                // 0...13
+    var optimumNsScore: Int = 0               // e.g. 130, 420, 630
     var makeableTricks: [String : [String : Int]]? = [:]
     var tricksByOpeningLead: [Int : [String]]? = [:]
     
     // Optional online play data for the user's table
     var auction: [AuctionBid]? = nil
     var ddDivergence: [DDDivergence]? = nil
-    var playData: [[PlayCard]]? = nil
+    var playData: [PlayTrick]? = nil
 }
 
 struct DDDivergence: Codable {
@@ -53,6 +53,12 @@ struct DDDivergence: Codable {
 struct AuctionBid: Codable {
     let seat: String
     let bid: String
+}
+
+struct PlayTrick: Codable {
+    let trick: String
+    let cards: [PlayCard]
+    let wonBy: String
 }
 
 struct PlayCard: Codable {

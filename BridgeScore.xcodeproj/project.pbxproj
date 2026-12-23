@@ -200,6 +200,7 @@
 		B2B87B3C30DBBB64008408FE /* AI Client Protocol.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2B87B3B30DBBB5B008408FE /* AI Client Protocol.swift */; };
 		B2B87B3E30DBBBB2008408FE /* AI Gemini Client.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2B87B3D30DBBBA6008408FE /* AI Gemini Client.swift */; };
 		B2B87B4030DBC2D5008408FE /* AI Claude Client.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2B87B3F30DBC2D0008408FE /* AI Claude Client.swift */; };
+		B2B87B4630DC68CA008408FE /* AI Open AI Client.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2B87B4530DC68CA008408FE /* AI Open AI Client.swift */; };
 		B2BAD9BB27F75895008D0160 /* Import Framework.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2BAD9BA27F75895008D0160 /* Import Framework.swift */; };
 		B2BBC8B827BBF4B100D51A26 /* Table Managed Object.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2BBC8B727BBF4B100D51A26 /* Table Managed Object.swift */; };
 		B2BBC8BA27BBF6BC00D51A26 /* Table View Model.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2BBC8B927BBF6BC00D51A26 /* Table View Model.swift */; };
@@ -441,6 +442,7 @@
 		B2B87B3B30DBBB5B008408FE /* AI Client Protocol.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AI Client Protocol.swift"; sourceTree = "<group>"; };
 		B2B87B3D30DBBBA6008408FE /* AI Gemini Client.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AI Gemini Client.swift"; sourceTree = "<group>"; };
 		B2B87B3F30DBC2D0008408FE /* AI Claude Client.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AI Claude Client.swift"; sourceTree = "<group>"; };
+		B2B87B4530DC68CA008408FE /* AI Open AI Client.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AI Open AI Client.swift"; sourceTree = "<group>"; };
 		B2BAD9BA27F75895008D0160 /* Import Framework.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Import Framework.swift"; sourceTree = "<group>"; };
 		B2BBC8B727BBF4B100D51A26 /* Table Managed Object.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Table Managed Object.swift"; sourceTree = "<group>"; };
 		B2BBC8B927BBF6BC00D51A26 /* Table View Model.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Table View Model.swift"; sourceTree = "<group>"; };
@@ -554,6 +556,7 @@
 				B2B87B3B30DBBB5B008408FE /* AI Client Protocol.swift */,
 				B2B87B3D30DBBBA6008408FE /* AI Gemini Client.swift */,
 				B2B87B3F30DBC2D0008408FE /* AI Claude Client.swift */,
+				B2B87B4530DC68CA008408FE /* AI Open AI Client.swift */,
 				B24972EE30DADC8F0009888D /* AI Settings.swift */,
 			);
 			path = "Hand Analysis AI";
@@ -1194,6 +1197,7 @@
 				B2633A0E27AC3A460081B258 /* Layout List View.swift in Sources */,
 				B2A2053727AFC41500C83C88 /* Toolbar View.swift in Sources */,
 				B213998C27D8AA830098E4A4 /* Seat Picker Popup View.swift in Sources */,
+				B2B87B4630DC68CA008408FE /* AI Open AI Client.swift in Sources */,
 				B2A4282E2AE790BB000A97AA /* iCloud.swift in Sources */,
 				B26BCE76279BEBA500B73501 /* Scorecard Managed Object.swift in Sources */,
 				B24972E430D97AEF0009888D /* AI Integration.swift in Sources */,

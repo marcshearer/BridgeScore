@@ -296,7 +296,6 @@ struct InsightsView: View {
                 }
                 if !pinned {
                     Color.clear.frame(width: spacerWidth)
-                        .debugPrint("\(spacerWidth) \(scrollWidth) \(unpinnedTotalWidth)")
                 } else {
                     Color.clear.frame(width: 20)
                 }
@@ -389,7 +388,6 @@ struct InsightsView: View {
                     Text(data.wrappedValue.yTotalLevel == 0 ? "Grand Total" : "\(bottomGridLevel ? "" : "Total for " )\(data.wrappedValue.levelKey!)")
                     Spacer()
                 }
-                .debugPrint("Total Heading \(width)")
                 .bold()
             }
             .frame(width: width, height: rowHeight)
