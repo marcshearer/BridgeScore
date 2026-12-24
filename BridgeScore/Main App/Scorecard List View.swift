@@ -314,7 +314,7 @@ struct ScorecardListView: View, DropDelegate {
         if Utility.isSimulator || MyApp.target == .iOS || debug {
             menuOptions.append(contentsOf:
                 [BannerOption(text: "Restore", menu: true, action: { MessageBox.shared.show("Restore Database from 'Latest'", cancelText: "Cancel", okText: "Continue", okAction: { MessageBox.shared.set(text: "Restoring...") ; Task { await restore() ; MessageBox.shared.hide() }})}),
-                BannerOption(text: "Restore AI", menu: true, action: { MessageBox.shared.show("Restore AI Data from 'Latest'", cancelText: "Cancel", okText: "Continue", okAction: { MessageBox.shared.set(text: "Restoring...") ; Task { await restore(specific: AIAnalysisMO.entity()) ; MessageBox.shared.hide() }})})])
+                 BannerOption(text: "Restore AI", menu: true, action: { MessageBox.shared.show("Restore AI Data from 'Latest'", cancelText: "Cancel", okText: "Continue", okAction: { MessageBox.shared.set(text: "Restoring...") ; Task { await restore(specific: AIAnalysisMO.entity().name) ; MessageBox.shared.hide() }})})])
         }
         menuOptions.append(contentsOf:
                             [BannerOption(text: "About \(appName)", menu: true, action: { MessageBox.shared.show("A Bridge scoring app from\nShearer Online Ltd", showIcon: true, showVersion: true) })])
@@ -326,7 +326,7 @@ struct ScorecardListView: View, DropDelegate {
         Backup.shared.backup()
     }
     
-    private func restore(specific: NSEntityDescription? = nil) async {
+    private func restore(specific: String? = nil) async {
         try? await Task.sleep(for: .milliseconds(50))
         Backup.shared.restore(dateString: "Latest", specific: specific)
     }
