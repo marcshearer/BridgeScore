@@ -5,11 +5,9 @@
 //  Created by Marc Shearer on 22/12/2026.
 //
 
-class AISettings {
-    static let defaultClient = AIClientId.gemini
-    static let defaultModelId = "gemini-helium"
-    
+class AIConfig {
     static let instructVersion = 1
+    static let minimumInstructVersion = 1
     static let instructions =
     """
     You are an expert duplicate bridge analyst providing concise, post-mortem hand analysis for a mobile app.

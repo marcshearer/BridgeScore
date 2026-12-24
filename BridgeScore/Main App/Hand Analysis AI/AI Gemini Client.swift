@@ -7,36 +7,33 @@
 
 import SwiftUI
 
-@MainActor final class AIGeminiClient : @MainActor AIClient {
-   
+@MainActor final class AIGeminiClient : @MainActor AIClientProtocol {
     
-    public var providerName: String { "Gemini (\(modelId))" }
+    public static var shared = AIGeminiClient()
+    
+    public var providerName: String { "Gemini (\(model))" }
     public var clientId: AIClientId { AIClientId.gemini }
-    public let models: [String] = ["gemini-3.5-flash-lite", "gemini-3.8-flash", "gemini-helium"]
-    
+    public var models: [(String, String)] = [("gemini-helium", "Helium"), ("gemini-3.8-flash", "Flash"), ("gemini-3.5-flash-lite", "Flash Lite")]
     
     private let host: String = "generativelanguage.googleapis.com"
     private let modelPrefix: String = "/v1beta/models/"
-    internal var modelId: String = AISettings.defaultModelId
+    internal var model: String = Settings.current.currentAIModel
     private let modelSuffix: String = ":generateContent"
     private let apiKey = Private.geminiAPIKey
-    internal let instructVersion = AISettings.instructVersion
-    
+    internal let instructVersion = AIConfig.instructVersion
     
     private var endpointUrl: URL {
         var components = URLComponents()
         components.scheme = "https"
         components.host = host
-        components.path = "\(modelPrefix)\(modelId)\(modelSuffix)"
+        components.path = "\(modelPrefix)\(model)\(modelSuffix)"
         components.queryItems = [ URLQueryItem(name: "key", value: apiKey) ]
         return components.url!
     }
-    
-    static let shared = AIIntegration()
         
-    func analyseBoard(_ payload: String, modelId: String? = nil) async throws -> (String, Bool) {
-        if let modelId {
-            self.modelId = modelId
+    func analyseBoard(_ payload: String, model: String? = nil) async throws -> (String, Bool) {
+        if let model {
+            self.model = model
         }
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.sortedKeys]
@@ -45,7 +42,7 @@ import SwiftUI
         
         let requestBody: [String: Any] = [
             "system_instruction": [
-                "parts": [["text": AISettings.instructions]]
+                "parts": [["text": AIConfig.instructions]]
             ],
             "contents": [
                 [

@@ -40,6 +40,9 @@ enum UserDefault: String, CaseIterable {
     case defaultViewName
     case lastInsightUpdate
     
+    case settingsCurrentAIClientId
+    case settingsCurrentAIModel
+    
     public var defaultValue: Any? {
         switch self {
         case .database:
@@ -104,6 +107,16 @@ enum UserDefault: String, CaseIterable {
             return "Default View"
         case .lastInsightUpdate:
             return Date.distantPast
+            
+#if !widget
+        case .settingsCurrentAIClientId:
+            return AIClientId.gemini.rawValue
+        case .settingsCurrentAIModel:
+            return "gemini-helium"
+#else
+        default:
+            return ""
+#endif
         }
     }
     

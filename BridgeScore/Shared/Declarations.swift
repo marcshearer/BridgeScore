@@ -83,6 +83,7 @@ let scorecardDetailViewId = UUID()
 let scorecardTypeViewId = UUID()
 let layoutSetupViewId = UUID()
 let statsViewId = UUID()
+let aiSettingsSetupViewId = UUID()
 
 // iCloud database identifier
 let iCloudIdentifier = "iCloud.MarcShearer.BridgeScore"

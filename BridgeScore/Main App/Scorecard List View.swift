@@ -16,13 +16,14 @@ enum Destination: Int {
     case layoutSetup
     case playerSetup
     case locationSetup
+    case aiSettingsSetup
     case stats
     case scorecardInput
     case scorecardParameters
     case layoutSelect
     case insights
     
-    var navigate: Bool { [.layoutSetup, .playerSetup, .locationSetup, .stats, .scorecardInput, .insights].contains(self)}
+    var navigate: Bool { [.layoutSetup, .playerSetup, .locationSetup, .aiSettingsSetup, .stats, .scorecardInput, .insights].contains(self)}
 }
 
 struct ScorecardListView: View, DropDelegate {
@@ -176,6 +177,8 @@ struct ScorecardListView: View, DropDelegate {
             result = PlayerSetupView()
         case .locationSetup:
             result = LocationSetupView()
+        case .aiSettingsSetup:
+            result = AISettingsSetupView()
         case .stats:
             result = StatsView()
         case .scorecardInput:
@@ -305,12 +308,12 @@ struct ScorecardListView: View, DropDelegate {
                        BannerOption(text: "Templates", menu: true, action: { destination = .layoutSetup }),
                        BannerOption(text: "Players", menu: true,  action: { destination = .playerSetup }),
                        BannerOption(text: "Locations", menu: true, action: { destination = .locationSetup }),
+                       BannerOption(text: "AI Settings", menu: true, action: { destination = .aiSettingsSetup }),
                        BannerOption(text: "Import BBO Names", menu: true, action: { ImportBBO.importNames() }),
                        BannerOption(text: "Backup", menu: true, action: { MessageBox.shared.show("Backup Database", cancelText: "Cancel", okText: "Continue", okAction: { MessageBox.shared.set(text: "Backing up...") ; Task { await backup() ; MessageBox.shared.hide() }})})]
         if Utility.isSimulator || MyApp.target == .iOS || debug {
             menuOptions.append(
-                BannerOption(text: "Restore", menu: true, action: {
-                    Backup.shared.restore(dateString: "Latest") }))
+                BannerOption(text: "Restore", menu: true, action: { MessageBox.shared.show("Restore Database from 'Latest'", cancelText: "Cancel", okText: "Continue", okAction: { MessageBox.shared.set(text: "Restoring...") ; Task { await restore() ; MessageBox.shared.hide() }})}))
         }
         menuOptions.append(contentsOf:
                             [BannerOption(text: "About \(appName)", menu: true, action: { MessageBox.shared.show("A Bridge scoring app from\nShearer Online Ltd", showIcon: true, showVersion: true) })])
@@ -320,6 +323,11 @@ struct ScorecardListView: View, DropDelegate {
     private func backup() async {
         try? await Task.sleep(for: .milliseconds(50))
         Backup.shared.backup()
+    }
+    
+    private func restore() async {
+        try? await Task.sleep(for: .milliseconds(50))
+        Backup.shared.restore(dateString: "Latest")
     }
     
     // MARK: - Drop delegates

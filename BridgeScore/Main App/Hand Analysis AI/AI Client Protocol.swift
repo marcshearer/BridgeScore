@@ -7,23 +7,39 @@
 
 import Foundation
 
-protocol AIClient {
+protocol AIClientProtocol {
+    static var shared: Self { get }
     var providerName: String { get }
     var clientId: AIClientId { get }
     var instructVersion: Int { get }
-    var modelId: String { get }
+    var models: [(String, String)] { get } // (id, name)
     
-    func analyseBoard(_ payload: String, modelId: String?) async throws -> (String, Bool)
+    func analyseBoard(_ payload: String, model: String?) async throws -> (String, Bool)
 }
 
-extension AIClient {
+extension AIClientProtocol {
     func analyseBoard(_ payload: String) async throws -> (String, Bool) {
-        try await analyseBoard(payload, modelId: nil)
+        try await analyseBoard(payload, model: nil)
     }
 }
 
-enum AIClientId {
-    case gemini
-    case claude
-    case openAI
+@MainActor class AIClient {
+    
+    static var shared: AIClientProtocol {
+        switch Settings.current.currentAIClientId! {
+        case .gemini:
+            AIGeminiClient.shared
+        case .claude:
+            AIClaudeClient.shared
+        case .openAI:
+            AIOpenAIClient.shared
+        }
+    }
+    
+}
+
+enum AIClientId: String, CaseIterable {
+    case gemini = "Gemini"
+    case claude = "Claude"
+    case openAI = "Open AI"
 }

@@ -7,18 +7,20 @@
 
 import SwiftUI
 
-@MainActor final class AIClaudeClient : @MainActor AIClient {
+@MainActor final class AIClaudeClient : @MainActor AIClientProtocol {
     
-    public var providerName: String { "Claude (\(modelId))" }
+    public static var shared = AIClaudeClient()
+    
+    public var providerName: String { "Claude (\(model))" }
     public var clientId: AIClientId { AIClientId.claude }
-    public let models: [String] = ["claude-haiku-4-5-20251001", "claude-sonnet-4-6"]
+    public let models: [(String,String)] = [("claude-sonnet-4-6", "Sonnet"), ("claude-haiku-4-5-20251001", "Haiku")]
     
     private let host: String = "api.anthropic.com"
     private let modelPrefix: String = "/v1/messages"
-    internal var modelId: String = AISettings.defaultModelId
+    internal var model: String = Settings.current.currentAIModel
     private let modelSuffix: String = ""
     private let apiKey = Private.claudeAPIKey
-    internal let instructVersion = AISettings.instructVersion
+    internal let instructVersion = AIConfig.instructVersion
     
     private var endpointUrl: URL {
         var components = URLComponents()
@@ -28,11 +30,9 @@ import SwiftUI
         return components.url!
     }
     
-    static let shared = AIIntegration()
-        
-    func analyseBoard(_ payload: String, modelId: String? = nil) async throws -> (String, Bool) {
-        if let modelId {
-            self.modelId = modelId
+    func analyseBoard(_ payload: String, model: String? = nil) async throws -> (String, Bool) {
+        if let model {
+            self.model = model
         }
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.sortedKeys]
@@ -40,10 +40,10 @@ import SwiftUI
         let payloadJSON = String(data: payloadData, encoding: .utf8) ?? "{}"
         
         let requestBody: [String: Any] = [
-            "model": modelId ?? self.modelId,
+            "model": model ?? self.model,
             "max_tokens": 1024, // Required field in Claude's API
             "temperature": 0.2,
-            "system": AISettings.instructions,
+            "system": AIConfig.instructions,
             "messages": [
                 [
                     "role": "user",

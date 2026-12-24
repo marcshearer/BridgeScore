@@ -11,24 +11,16 @@ import SwiftUI
     
     static let shared = AIIntegration()
 
-    let aiClient: AIClient
+    let aiClient: AIClientProtocol
     
     init() {
-        switch AISettings.defaultClient {
-        case .gemini:
-            aiClient = AIGeminiClient()
-        case .claude:
-            aiClient = AIClaudeClient()
-        case .openAI:
-            aiClient = AIOpenAIClient()
-        }
+        aiClient = AIClient.shared
     }
     
-    func analyseBoard(_ payload: String, modelId: String? = nil) async throws -> (String, Bool) {
-        try await aiClient.analyseBoard(payload, modelId: modelId)
+    func analyseBoard(_ payload: String, model: String? = nil) async throws -> (String, Bool) {
+        try await aiClient.analyseBoard(payload, model: model)
     }
         
-    var modelId: String { aiClient.modelId }
     var instructVersion: Int { aiClient.instructVersion }
     
     func buildPayload(state: HandState, traveller: TravellerViewModel, deal: Deal) async -> String? {

@@ -7,18 +7,20 @@
 
 import SwiftUI
 
-@MainActor final class AIOpenAIClient : @MainActor AIClient {
+@MainActor final class AIOpenAIClient : @MainActor AIClientProtocol {
+        
+    public static var shared = AIOpenAIClient()
     
-    public var providerName: String { "Open AI (\(modelId))" }
+    public var providerName: String { "Open AI (\(model))" }
     public var clientId: AIClientId { AIClientId.openAI }
-    public let models: [String] = ["gpt-5.4-mini", "gpt-5.4"]
+    public let models: [(String,String)] = [("gpt-5.4", "GPT"), ("gpt-5.4-mini", "GPT Mini")]
     
     private let host: String = "api.openai.com"
     private let modelPrefix: String = "/v1/responses"
-    internal var modelId: String = AISettings.defaultModelId
+    internal var model: String = Settings.current.currentAIModel
     private let modelSuffix: String = ""
     private let apiKey = Private.openAIAPIKey
-    internal let instructVersion = AISettings.instructVersion
+    internal let instructVersion = AIConfig.instructVersion
     
     private var endpointUrl: URL {
         var components = URLComponents()
@@ -28,11 +30,9 @@ import SwiftUI
         return components.url!
     }
     
-    static let shared = AIIntegration()
-        
-    func analyseBoard(_ payload: String, modelId: String? = nil) async throws -> (String, Bool) {
-        if let modelId {
-            self.modelId = modelId
+    func analyseBoard(_ payload: String, model: String? = nil) async throws -> (String, Bool) {
+        if let model {
+            self.model = model
         }
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.sortedKeys]
@@ -40,8 +40,8 @@ import SwiftUI
         let payloadJSON = String(data: payloadData, encoding: .utf8) ?? "{}"
         
         let requestBody: [String: Any] = [
-            "model": modelId ?? self.modelId,
-            "instructions": AISettings.instructions,
+            "model": model ?? self.model,
+            "instructions": AIConfig.instructions,
             "input": "Analyze this duplicate bridge board:\n\(payloadJSON)",
             "temperature": 0.2,
             "max_output_tokens": 1024

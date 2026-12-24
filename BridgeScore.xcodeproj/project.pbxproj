@@ -14,7 +14,6 @@
 		B20095EB2D4A02180051B8E3 /* Layout Managed Object.swift in Sources */ = {isa = PBXBuildFile; fileRef = B26BCE73279B236F00B73501 /* Layout Managed Object.swift */; };
 		B20095EF2D4A02200051B8E3 /* MyApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = B26BCE2C2799AB6700B73501 /* MyApp.swift */; };
 		B20095F02D4A02200051B8E3 /* Persistence.swift in Sources */ = {isa = PBXBuildFile; fileRef = B26BCE282799AB6700B73501 /* Persistence.swift */; };
-		B20095F12D4A02200051B8E3 /* Config.swift in Sources */ = {isa = PBXBuildFile; fileRef = B26BCE352799AD1700B73501 /* Config.swift */; };
 		B20095F22D4A02200051B8E3 /* Declarations.swift in Sources */ = {isa = PBXBuildFile; fileRef = B26BCE312799ABF000B73501 /* Declarations.swift */; };
 		B20095F32D4A02200051B8E3 /* User Defaults.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2E1B76727DC71E300204CAC /* User Defaults.swift */; };
 		B20095F42D4A02280051B8E3 /* BridgeScore.xcdatamodeld in Sources */ = {isa = PBXBuildFile; fileRef = B26BCE70279B188600B73501 /* BridgeScore.xcdatamodeld */; };
@@ -86,7 +85,7 @@
 		B24972E930DA992A0009888D /* AI Analysis View.swift in Sources */ = {isa = PBXBuildFile; fileRef = B24972E830DA99260009888D /* AI Analysis View.swift */; };
 		B24972EB30DAC9030009888D /* AI Analysis Managed Object.swift in Sources */ = {isa = PBXBuildFile; fileRef = B24972EA30DAC8F80009888D /* AI Analysis Managed Object.swift */; };
 		B24972ED30DACA6B0009888D /* AI Analysis View Model.swift in Sources */ = {isa = PBXBuildFile; fileRef = B24972EC30DACA640009888D /* AI Analysis View Model.swift */; };
-		B24972EF30DADC940009888D /* AI Settings.swift in Sources */ = {isa = PBXBuildFile; fileRef = B24972EE30DADC8F0009888D /* AI Settings.swift */; };
+		B24972EF30DADC940009888D /* AI Config.swift in Sources */ = {isa = PBXBuildFile; fileRef = B24972EE30DADC8F0009888D /* AI Config.swift */; };
 		B24BA1E72F73ABEF00A92738 /* Auto Complete View.swift in Sources */ = {isa = PBXBuildFile; fileRef = B24BA1E62F73ABEF00A92738 /* Auto Complete View.swift */; };
 		B24BC3A127F42DD200576D50 /* Scorecard Filter Values.swift in Sources */ = {isa = PBXBuildFile; fileRef = B24BC3A027F42DD200576D50 /* Scorecard Filter Values.swift */; };
 		B24BC3A327F42EEA00576D50 /* Flags.swift in Sources */ = {isa = PBXBuildFile; fileRef = B24BC3A227F42EEA00576D50 /* Flags.swift */; };
@@ -123,7 +122,6 @@
 		B26BCE2D2799AB6700B73501 /* Persistence.swift in Sources */ = {isa = PBXBuildFile; fileRef = B26BCE282799AB6700B73501 /* Persistence.swift */; };
 		B26BCE302799AB6700B73501 /* MyApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = B26BCE2C2799AB6700B73501 /* MyApp.swift */; };
 		B26BCE322799ABF000B73501 /* Declarations.swift in Sources */ = {isa = PBXBuildFile; fileRef = B26BCE312799ABF000B73501 /* Declarations.swift */; };
-		B26BCE362799AD1700B73501 /* Config.swift in Sources */ = {isa = PBXBuildFile; fileRef = B26BCE352799AD1700B73501 /* Config.swift */; };
 		B26BCE382799AD5800B73501 /* Version.swift in Sources */ = {isa = PBXBuildFile; fileRef = B26BCE372799AD5800B73501 /* Version.swift */; };
 		B26BCE3A2799AD6D00B73501 /* Core Data.swift in Sources */ = {isa = PBXBuildFile; fileRef = B26BCE392799AD6D00B73501 /* Core Data.swift */; };
 		B26BCE472799AD8900B73501 /* Utility.swift in Sources */ = {isa = PBXBuildFile; fileRef = B26BCE3B2799AD8800B73501 /* Utility.swift */; };
@@ -201,6 +199,9 @@
 		B2B87B3E30DBBBB2008408FE /* AI Gemini Client.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2B87B3D30DBBBA6008408FE /* AI Gemini Client.swift */; };
 		B2B87B4030DBC2D5008408FE /* AI Claude Client.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2B87B3F30DBC2D0008408FE /* AI Claude Client.swift */; };
 		B2B87B4630DC68CA008408FE /* AI Open AI Client.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2B87B4530DC68CA008408FE /* AI Open AI Client.swift */; };
+		B2B87B5A30DCDEDC008408FE /* Settings.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2B87B5930DCDEDC008408FE /* Settings.swift */; };
+		B2B87B7130DCE762008408FE /* AI Settings Setup View.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2B87B7030DCE75B008408FE /* AI Settings Setup View.swift */; };
+		B2B87B7330DCF02A008408FE /* Menu Picker.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2B87B7230DCF025008408FE /* Menu Picker.swift */; };
 		B2BAD9BB27F75895008D0160 /* Import Framework.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2BAD9BA27F75895008D0160 /* Import Framework.swift */; };
 		B2BBC8B827BBF4B100D51A26 /* Table Managed Object.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2BBC8B727BBF4B100D51A26 /* Table Managed Object.swift */; };
 		B2BBC8BA27BBF6BC00D51A26 /* Table View Model.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2BBC8B927BBF6BC00D51A26 /* Table View Model.swift */; };
@@ -322,7 +323,7 @@
 		B24972E830DA99260009888D /* AI Analysis View.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AI Analysis View.swift"; sourceTree = "<group>"; };
 		B24972EA30DAC8F80009888D /* AI Analysis Managed Object.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AI Analysis Managed Object.swift"; sourceTree = "<group>"; };
 		B24972EC30DACA640009888D /* AI Analysis View Model.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AI Analysis View Model.swift"; sourceTree = "<group>"; };
-		B24972EE30DADC8F0009888D /* AI Settings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AI Settings.swift"; sourceTree = "<group>"; };
+		B24972EE30DADC8F0009888D /* AI Config.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AI Config.swift"; sourceTree = "<group>"; };
 		B24972F130DBA6D10009888D /* BridgeScore Version 7.xcdatamodel */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcdatamodel; path = "BridgeScore Version 7.xcdatamodel"; sourceTree = "<group>"; };
 		B24BA1E62F73ABEF00A92738 /* Auto Complete View.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Auto Complete View.swift"; sourceTree = "<group>"; };
 		B24BC3A027F42DD200576D50 /* Scorecard Filter Values.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Scorecard Filter Values.swift"; sourceTree = "<group>"; };
@@ -361,7 +362,6 @@
 		B26BCE282799AB6700B73501 /* Persistence.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = Persistence.swift; sourceTree = "<group>"; };
 		B26BCE2C2799AB6700B73501 /* MyApp.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = MyApp.swift; sourceTree = "<group>"; };
 		B26BCE312799ABF000B73501 /* Declarations.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = Declarations.swift; sourceTree = "<group>"; };
-		B26BCE352799AD1700B73501 /* Config.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = Config.swift; sourceTree = "<group>"; };
 		B26BCE372799AD5800B73501 /* Version.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = Version.swift; sourceTree = "<group>"; };
 		B26BCE392799AD6D00B73501 /* Core Data.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "Core Data.swift"; sourceTree = "<group>"; };
 		B26BCE3B2799AD8800B73501 /* Utility.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = Utility.swift; sourceTree = "<group>"; };
@@ -443,6 +443,9 @@
 		B2B87B3D30DBBBA6008408FE /* AI Gemini Client.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AI Gemini Client.swift"; sourceTree = "<group>"; };
 		B2B87B3F30DBC2D0008408FE /* AI Claude Client.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AI Claude Client.swift"; sourceTree = "<group>"; };
 		B2B87B4530DC68CA008408FE /* AI Open AI Client.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AI Open AI Client.swift"; sourceTree = "<group>"; };
+		B2B87B5930DCDEDC008408FE /* Settings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Settings.swift; sourceTree = "<group>"; };
+		B2B87B7030DCE75B008408FE /* AI Settings Setup View.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AI Settings Setup View.swift"; sourceTree = "<group>"; };
+		B2B87B7230DCF025008408FE /* Menu Picker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Menu Picker.swift"; sourceTree = "<group>"; };
 		B2BAD9BA27F75895008D0160 /* Import Framework.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Import Framework.swift"; sourceTree = "<group>"; };
 		B2BBC8B727BBF4B100D51A26 /* Table Managed Object.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Table Managed Object.swift"; sourceTree = "<group>"; };
 		B2BBC8B927BBF6BC00D51A26 /* Table View Model.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Table View Model.swift"; sourceTree = "<group>"; };
@@ -557,7 +560,8 @@
 				B2B87B3D30DBBBA6008408FE /* AI Gemini Client.swift */,
 				B2B87B3F30DBC2D0008408FE /* AI Claude Client.swift */,
 				B2B87B4530DC68CA008408FE /* AI Open AI Client.swift */,
-				B24972EE30DADC8F0009888D /* AI Settings.swift */,
+				B2B87B7030DCE75B008408FE /* AI Settings Setup View.swift */,
+				B24972EE30DADC8F0009888D /* AI Config.swift */,
 			);
 			path = "Hand Analysis AI";
 			sourceTree = "<group>";
@@ -669,9 +673,9 @@
 				B26BCE282799AB6700B73501 /* Persistence.swift */,
 				B26BCE312799ABF000B73501 /* Declarations.swift */,
 				B25610072D4E6A60005DB22F /* Application Declarations.swift */,
-				B26BCE352799AD1700B73501 /* Config.swift */,
 				B2E1B76727DC71E300204CAC /* User Defaults.swift */,
 				B24972E530DA6F950009888D /* Private Keys.swift */,
+				B2B87B5930DCDEDC008408FE /* Settings.swift */,
 			);
 			name = "Standard Components";
 			sourceTree = "<group>";
@@ -767,6 +771,8 @@
 				B2A2053C27B13F2F00C83C88 /* Keyboard Adaptive.swift */,
 				B27CFA4D27CDFE8400B976E0 /* Popup Menu.swift */,
 				B217314327D026050096DAE8 /* Undo Handler.swift */,
+				B2B3A59630D51A9E006A52F9 /* Segmented Picker.swift */,
+				B2B87B7230DCF025008408FE /* Menu Picker.swift */,
 			);
 			name = "Reusable SwiftUI Components";
 			sourceTree = "<group>";
@@ -895,7 +901,6 @@
 			isa = PBXGroup;
 			children = (
 				B2C2CCBC30D7CF6400E49502 /* Floating Rounded Button.swift */,
-				B2B3A59630D51A9E006A52F9 /* Segmented Picker.swift */,
 				B217C8D22F7D1566006F02A3 /* Comment Options View.swift */,
 				B2CC509827BE21060050F22C /* Scroll Picker.swift */,
 				B26C555827C8BCBC00015D0A /* Scroll Picker Popup View.swift */,
@@ -1043,7 +1048,6 @@
 				B24972E730DA6F9F0009888D /* Private Keys.swift in Sources */,
 				B20095F02D4A02200051B8E3 /* Persistence.swift in Sources */,
 				B2356FA52D511E2B00FC7376 /* Widget Graph.swift in Sources */,
-				B20095F12D4A02200051B8E3 /* Config.swift in Sources */,
 				B20096142D4A025A0051B8E3 /* Scorecard Type Classes.swift in Sources */,
 				B20095F52D4A02380051B8E3 /* Bridge Calculations.swift in Sources */,
 				B20095F72D4A02430051B8E3 /* Themes.swift in Sources */,
@@ -1092,7 +1096,7 @@
 				B2EEFC782AAB5BE4005A1ECA /* Analysis Viewer.swift in Sources */,
 				B2100D9A27DA488200CC0130 /* Stats View.swift in Sources */,
 				B2C4339027B7B59700796F24 /* Custom View Animations.swift in Sources */,
-				B24972EF30DADC940009888D /* AI Settings.swift in Sources */,
+				B24972EF30DADC940009888D /* AI Config.swift in Sources */,
 				B2203EB52AE8CCFC00FA27C8 /* input Number Mac.swift in Sources */,
 				B24972E630DA6F9F0009888D /* Private Keys.swift in Sources */,
 				B2A918932ADABF0B00761B66 /* Analysis Summary View.swift in Sources */,
@@ -1114,6 +1118,7 @@
 				B259CCE52F73EEB200AFBCD0 /* Auto Complete.swift in Sources */,
 				B26BCE672799AED700B73501 /* Swipe Gestures.swift in Sources */,
 				B2EB3D73279D734700D64225 /* Location View Model.swift in Sources */,
+				B2B87B7330DCF02A008408FE /* Menu Picker.swift in Sources */,
 				B2B190DA2F85523200FDDD26 /* Key Interceptor.swift in Sources */,
 				B217C8D52F7E5490006F02A3 /* Bidding Editor View.swift in Sources */,
 				B2BBC8BA27BBF6BC00D51A26 /* Table View Model.swift in Sources */,
@@ -1229,6 +1234,7 @@
 				B24BC3A327F42EEA00576D50 /* Flags.swift in Sources */,
 				B2DA48292FD42E400076D177 /* Insights Config View.swift in Sources */,
 				B2B1D58D2B04C3DB007A2977 /* Ranking Table View Model.swift in Sources */,
+				B2B87B5A30DCDEDC008408FE /* Settings.swift in Sources */,
 				B25417882D37F35C0092A4C0 /* Scorecard Type View.swift in Sources */,
 				B217314427D026050096DAE8 /* Undo Handler.swift in Sources */,
 				B2A7661A30D013090057BD09 /* DD Analysis View.swift in Sources */,
@@ -1252,8 +1258,8 @@
 				B2A4282C2AE78D10000A97AA /* Database Utilties.swift in Sources */,
 				B26BCE302799AB6700B73501 /* MyApp.swift in Sources */,
 				B26C555927C8BCBC00015D0A /* Scroll Picker Popup View.swift in Sources */,
+				B2B87B7130DCE762008408FE /* AI Settings Setup View.swift in Sources */,
 				B2EBA8B62D52569200360ED5 /* View Wrappers.swift in Sources */,
-				B26BCE362799AD1700B73501 /* Config.swift in Sources */,
 				B2AF750F27AD384900233693 /* Layout Setup View.swift in Sources */,
 				B22D1C352AFA2DB200C8897F /* Auto Complete List View.swift in Sources */,
 				B28E4EE827B55F9A0059819C /* Backup.swift in Sources */,

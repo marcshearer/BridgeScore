@@ -54,7 +54,11 @@ struct AIAnalysisView : View {
                             }
                             Spacer()
                         }
-                        Spacer().frame(height: 30)
+                        Spacer().frame(height: 10)
+                        let (_, modelName) = AIClient.shared.models.first(where: {$0.0 == Settings.current.currentAIModel!}) ?? ("" , "")
+                        TrailingText("\(Settings.current.currentAIClientId!.rawValue) \(modelName)")
+                            .font(tinyFont)
+                        Spacer().frame(height: 5)
                     }
                     .frame(width: 600)
                     .palette(.handTable)
@@ -87,19 +91,19 @@ struct AIAnalysisView : View {
         .task {
             do {
                 state.inAIAnalysis = true
-                if let existing = Scorecard.current.aiAnalysis(boardIndex: traveller.boardIndex, playerName: playerName, model: AIIntegration.shared.modelId) {
+                if let existing = Scorecard.current.aiAnalysis(boardIndex: traveller.boardIndex, playerName: playerName, model: Settings.current.currentAIModel), existing.instructVersion >= AIConfig.minimumInstructVersion {
                     results = existing.text
                 } else if let payload = await AIIntegration.shared.buildPayload(state: state, traveller: traveller, deal: deal) {
                     let (text, success) = try await AIIntegration.shared.analyseBoard(payload)
                     results = text
                     if success {
-                        if let existing = Scorecard.current.aiAnalysis(boardIndex: traveller.boardIndex, playerName: playerName, model: AIIntegration.shared.modelId) {
-                            existing.model = AIIntegration.shared.modelId
+                        if let existing = Scorecard.current.aiAnalysis(boardIndex: traveller.boardIndex, playerName: playerName, model: Settings.current.currentAIModel) {
+                            existing.model = Settings.current.currentAIModel
                             existing.instructVersion = AIIntegration.shared.instructVersion
                             existing.text = text
                             existing.save()
                         } else {
-                            let new = AIAnalysisViewModel(scorecard: Scorecard.current.scorecard!, boardIndex: traveller.boardIndex, playerName: playerName, model: AISettings.defaultModelId, instructVersion: AIIntegration.shared.instructVersion, text: text)
+                            let new = AIAnalysisViewModel(scorecard: Scorecard.current.scorecard!, boardIndex: traveller.boardIndex, playerName: playerName, model: Settings.current.currentAIModel, instructVersion: AIIntegration.shared.instructVersion, text: text)
                             new.insert()
                         }
                     } else {
