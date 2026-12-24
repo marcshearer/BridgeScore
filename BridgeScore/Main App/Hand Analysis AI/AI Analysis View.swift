@@ -42,16 +42,16 @@ struct AIAnalysisView : View {
                         .foregroundColor(Palette.handPlayer.contrastText)
                         Spacer().frame(height: 20)
                         HStack {
-                            Spacer().frame(width: 50)
+                            Spacer().frame(width: 40)
                             let attributedResults = AttributedString(NSAttributedString(markdown: results.replacing("♦", with: "@@♦@@").replacing("♥", with: "@@♥@@"), bigFont: boardFont, color: UIColor.red, map: map))
                             MaxHeightScrollLayout(maxHeight: 550) {
                                 ScrollView {
                                     Text(attributedResults)
-                                        .frame(width: 520)
+                                        //.frame(width: 520)
                                         .fixedSize(horizontal: false, vertical: true)
                                 }
                             }
-                            Spacer()
+                            Spacer().frame(width: 30)
                         }
                         Spacer().frame(height: 20)
                         let (_, modelName) = AIClient.shared.models.first(where: {$0.0 == Settings.current.currentAIModel!}) ?? ("" , "")
@@ -68,7 +68,6 @@ struct AIAnalysisView : View {
                         .font(tinyFont)
                         Spacer().frame(height: 5)
                     }
-                    .frame(width: 600)
                     .palette(.handTable)
                 }
             } else {
