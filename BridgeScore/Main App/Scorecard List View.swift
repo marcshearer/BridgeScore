@@ -312,8 +312,9 @@ struct ScorecardListView: View, DropDelegate {
                        BannerOption(text: "Import BBO Names", menu: true, action: { ImportBBO.importNames() }),
                        BannerOption(text: "Backup", menu: true, action: { MessageBox.shared.show("Backup Database", cancelText: "Cancel", okText: "Continue", okAction: { MessageBox.shared.set(text: "Backing up...") ; Task { await backup() ; MessageBox.shared.hide() }})})]
         if Utility.isSimulator || MyApp.target == .iOS || debug {
-            menuOptions.append(
-                BannerOption(text: "Restore", menu: true, action: { MessageBox.shared.show("Restore Database from 'Latest'", cancelText: "Cancel", okText: "Continue", okAction: { MessageBox.shared.set(text: "Restoring...") ; Task { await restore() ; MessageBox.shared.hide() }})}))
+            menuOptions.append(contentsOf:
+                [BannerOption(text: "Restore", menu: true, action: { MessageBox.shared.show("Restore Database from 'Latest'", cancelText: "Cancel", okText: "Continue", okAction: { MessageBox.shared.set(text: "Restoring...") ; Task { await restore() ; MessageBox.shared.hide() }})}),
+                BannerOption(text: "Restore AI", menu: true, action: { MessageBox.shared.show("Restore AI Data from 'Latest'", cancelText: "Cancel", okText: "Continue", okAction: { MessageBox.shared.set(text: "Restoring...") ; Task { await restore(specific: AIAnalysisMO.entity()) ; MessageBox.shared.hide() }})})])
         }
         menuOptions.append(contentsOf:
                             [BannerOption(text: "About \(appName)", menu: true, action: { MessageBox.shared.show("A Bridge scoring app from\nShearer Online Ltd", showIcon: true, showVersion: true) })])
@@ -325,9 +326,9 @@ struct ScorecardListView: View, DropDelegate {
         Backup.shared.backup()
     }
     
-    private func restore() async {
+    private func restore(specific: NSEntityDescription? = nil) async {
         try? await Task.sleep(for: .milliseconds(50))
-        Backup.shared.restore(dateString: "Latest")
+        Backup.shared.restore(dateString: "Latest", specific: specific)
     }
     
     // MARK: - Drop delegates

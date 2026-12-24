@@ -9,9 +9,9 @@ import SwiftUI
 
 struct AIAnalysisView : View {
     var state: HandState
-    var traveller: TravellerViewModel
-    var playerName: String
-    var deal: Deal
+    @Binding var traveller: TravellerViewModel
+    @Binding var playerName: String
+    @State var cached = false
     var completion: ()->()
     
     @State var results: String? = nil
@@ -23,7 +23,6 @@ struct AIAnalysisView : View {
             let scorecard = Scorecard.current.scorecard!
             let scoreType = scorecard.type.boardScoreType
             let score = state.sitting.pair == .ns ? traveller.nsScore : scorecard.type.invertScore(score: traveller.nsScore)
-            Spacer().frame(height: bannerHeight + bannerBottom)
             if let results = results {
                 DDAnalysisWrapperView {
                     VStack {
@@ -54,10 +53,19 @@ struct AIAnalysisView : View {
                             }
                             Spacer()
                         }
-                        Spacer().frame(height: 10)
+                        Spacer().frame(height: 20)
                         let (_, modelName) = AIClient.shared.models.first(where: {$0.0 == Settings.current.currentAIModel!}) ?? ("" , "")
-                        TrailingText("\(Settings.current.currentAIClientId!.rawValue) \(modelName)")
-                            .font(tinyFont)
+                        HStack {
+                            Spacer().frame(width: 5)
+                            if cached {
+                                Text("Cached response")
+                            }
+                            Spacer()
+                            TrailingText("\(Settings.current.currentAIClientId!.rawValue) \(modelName)")
+                            Spacer().frame(width: 5)
+                        }
+                        .foregroundColor(Palette.handPlayer.contrastText)
+                        .font(tinyFont)
                         Spacer().frame(height: 5)
                     }
                     .frame(width: 600)
@@ -88,30 +96,41 @@ struct AIAnalysisView : View {
                 }
             }
         }
-        .task {
+        .task(id: traveller) {
             do {
                 state.inAIAnalysis = true
+                state.updatingAI = true
+                results = nil
                 if let existing = Scorecard.current.aiAnalysis(boardIndex: traveller.boardIndex, playerName: playerName, model: Settings.current.currentAIModel), existing.instructVersion >= AIConfig.minimumInstructVersion {
+                    cached = true
                     results = existing.text
-                } else if let payload = await AIIntegration.shared.buildPayload(state: state, traveller: traveller, deal: deal) {
-                    let (text, success) = try await AIIntegration.shared.analyseBoard(payload)
-                    results = text
-                    if success {
-                        if let existing = Scorecard.current.aiAnalysis(boardIndex: traveller.boardIndex, playerName: playerName, model: Settings.current.currentAIModel) {
-                            existing.model = Settings.current.currentAIModel
-                            existing.instructVersion = AIIntegration.shared.instructVersion
-                            existing.text = text
-                            existing.save()
+                    state.updatingAI = false
+                } else {
+                    // Wait for state to settle down
+                    cached = false
+                    try await Task.sleep(for: .milliseconds(500))
+                    if let payload = await AIIntegration.shared.buildPayload(state: state, traveller: traveller, deal: state.deal) {
+                        let (text, success) = try await AIIntegration.shared.analyseBoard(payload)
+                        results = text
+                        if success {
+                            if let existing = Scorecard.current.aiAnalysis(boardIndex: traveller.boardIndex, playerName: playerName, model: Settings.current.currentAIModel) {
+                                existing.model = Settings.current.currentAIModel
+                                existing.instructVersion = AIIntegration.shared.instructVersion
+                                existing.text = text
+                                existing.save()
+                            } else {
+                                let new = AIAnalysisViewModel(scorecard: Scorecard.current.scorecard!, boardIndex: traveller.boardIndex, playerName: playerName, model: Settings.current.currentAIModel, instructVersion: AIIntegration.shared.instructVersion, text: text)
+                                new.insert()
+                            }
                         } else {
-                            let new = AIAnalysisViewModel(scorecard: Scorecard.current.scorecard!, boardIndex: traveller.boardIndex, playerName: playerName, model: Settings.current.currentAIModel, instructVersion: AIIntegration.shared.instructVersion, text: text)
-                            new.insert()
+                            fatalError("Unable to build payload")
                         }
-                    } else {
-                        fatalError("Unable to build payload")
                     }
+                    state.updatingAI = false
                 }
             } catch {
-                
+                // TODO Should probably trap this
+                state.updatingAI = false
             }
         }
     }

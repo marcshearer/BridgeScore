@@ -24,6 +24,7 @@ import DDSKit
     
     // AI analysis
     var inAIAnalysis = false
+    var updatingAI = false
     
     // Double dummy
     var inDoubleDummy = false

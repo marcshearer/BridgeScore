@@ -111,10 +111,11 @@ class CoreData {
     @discardableResult class func update(errorHandler: (() -> ())! = nil, updateLogic: () -> (), calledFrom: String = #function) -> Bool {
         
         if let context = CoreData.context {
-
-            updateLogic()
             
             context.performAndWait {
+                
+                updateLogic()
+                
                 if context.hasChanges {
                     do {
                         try context.save()

@@ -309,15 +309,15 @@ struct AnalysisViewer: View {
         let state: HandState
         @Binding var board: BoardViewModel
         @Binding var traveller: TravellerViewModel
-        var playerName: String
+        @State var playerName: String
         @Binding var aiAnalysis: Bool
         var frames: (frame: CGRect, bannerFrame: CGRect)
         
         @State var isVisible: Bool = false
         
         var body: some View {
-            AnalysisRightHandView(isVisible: $isVisible, frame: frames.frame, bannerFrame: frames.bannerFrame) {
-                AIAnalysisView(state: state, traveller: traveller, playerName: playerName, deal: state.deal) {
+            AnalysisRightHandView(isVisible: $isVisible, hideBanner: false, frame: frames.frame, bannerFrame: frames.bannerFrame) {
+                AIAnalysisView(state: state, traveller: $traveller, playerName: $playerName) {
                     isVisible = false
                     Utility.executeAfter(delay: 1) {
                         // Wait for dismiss animation to complete
@@ -334,9 +334,9 @@ struct AnalysisViewer: View {
     struct AnalysisRightHandView<Content> : View where Content : View {
         @Environment(\.dismiss) var dismiss
         @Binding var isVisible: Bool
+        var hideBanner: Bool = true
         @State var frame: CGRect
         @State var bannerFrame: CGRect
-        var hideBanner: Bool = true
         var hideAll: Bool = true
         var content: ()->(Content)
         
@@ -361,13 +361,14 @@ struct AnalysisViewer: View {
                                     .focusable(false)
                                 }
                             }
-                            .frame(width: frame.width + 16, height: frame.height + 96)
-                            .offset(x: frame.minX - 8, y: frame.minY - 88)
+                            .frame(width: frame.width + 16, height: frame.height + (hideBanner ? 96 : 8))
+                            .offset(x: frame.minX - 8, y: frame.minY - (hideBanner ? 88 : 0))
                         }
                     }
+                    if hideBanner {
                     VStack {
                         HStack {
-                            Color.black.opacity(0.65)
+                            Color.black.opacity(hideBanner ? 0.65 : 0)
                                 .frame(width: bannerFrame.width - frame.width - 16, height: bannerFrame.height)
                             Spacer()
                         }
@@ -376,9 +377,9 @@ struct AnalysisViewer: View {
                     .cornerRadius(8)
                     .offset(x: bannerFrame.minX, y: bannerFrame.minY)
                     .transition(.opacity)
+                    }
                 }
             }
-            .background(BackgroundBlurView(opacity: 0.0))
             .edgesIgnoringSafeArea(.all)
             .focusable(false)
             .onAppear {
@@ -771,6 +772,7 @@ struct AnalysisViewer: View {
                 } label: {
                     Image(systemName: "sparkles")
                 }
+                .disabled(state.updatingAI).foregroundColor(Palette.banner.text.opacity(state.updatingAI ? 0.5 : 1))
                 .foregroundColor(Palette.banner.text)
                 Spacer().frame(width: 20)
                 Button {
@@ -779,7 +781,7 @@ struct AnalysisViewer: View {
                 } label: {
                     Image(systemName: "backward.frame")
                 }
-                .disabled(board.boardIndex <= 1)
+                .disabled(board.boardIndex <= 1 || state.updatingAI).foregroundColor(Palette.banner.text.opacity(board.boardIndex <= 1 || state.updatingAI ? 0.5 : 1))
                 .foregroundColor(Palette.banner.text.opacity(board.boardIndex <= 1 ? 0.5 : 1))
                 Spacer().frame(width: 20)
                 Button {
@@ -787,7 +789,8 @@ struct AnalysisViewer: View {
                     nextTraveller(1)
                 } label: {
                     Image(systemName: "forward.frame")
-                }.disabled(board.boardIndex >= boards).foregroundColor(Palette.banner.text.opacity(board.boardIndex >= boards ? 0.5 : 1))
+                }
+                .disabled(board.boardIndex >= boards || state.updatingAI).foregroundColor(Palette.banner.text.opacity(board.boardIndex >= boards || state.updatingAI ? 0.5 : 1))
                 Spacer().frame(width: 20)
                 Button {
                     save()
@@ -795,6 +798,7 @@ struct AnalysisViewer: View {
                 } label: {
                     Image(systemName: "xmark")
                 }
+                .disabled(state.updatingAI).foregroundColor(Palette.banner.text.opacity(state.updatingAI ? 0.5 : 1))
             }
         }
     }

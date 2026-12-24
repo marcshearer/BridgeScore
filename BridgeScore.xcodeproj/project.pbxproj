@@ -846,7 +846,6 @@
 		B26BCE6D279AEB4C00B73501 /* Main Views */ = {
 			isa = PBXGroup;
 			children = (
-				B2A7661B30D045810057BD09 /* Custom Button.swift */,
 				B26BCE6E279AEB6C00B73501 /* Scorecard List View.swift */,
 				B240141927CCBF2400C3117F /* Scorecard Filter View.swift */,
 				B2633A0D27AC3A460081B258 /* Layout List View.swift */,
@@ -901,6 +900,7 @@
 			isa = PBXGroup;
 			children = (
 				B2C2CCBC30D7CF6400E49502 /* Floating Rounded Button.swift */,
+				B2A7661B30D045810057BD09 /* Custom Button.swift */,
 				B217C8D22F7D1566006F02A3 /* Comment Options View.swift */,
 				B2CC509827BE21060050F22C /* Scroll Picker.swift */,
 				B26C555827C8BCBC00015D0A /* Scroll Picker Popup View.swift */,

@@ -37,13 +37,17 @@ class Backup {
         }
     }
     
-    public func restore(dateString: String) {
+    public func restore(dateString: String, specific: NSEntityDescription? = nil) {
         let thisBackupUrl = databaseBackupsUrl.appendingPathComponent(dateString)
 
         for entity in MyApp.databaseTables {
-            Backup.shared.restore(entity, directory: thisBackupUrl)
+            if specific == nil || entity == specific {
+                Backup.shared.restore(entity, directory: thisBackupUrl)
+            }
         }
-        MasterData.shared.load()
+        if specific == nil {
+            MasterData.shared.load()
+        }
     }
     
     private func getDirectories() -> (URL, URL) {

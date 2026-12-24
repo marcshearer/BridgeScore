@@ -99,8 +99,13 @@ struct DoubleDummyParContract {
     // MARK: Wrapper to check a particular position for a particular contract
     
     func evaluatePosition(remainingDeal: Deal, contract: Contract, trickLeader: Seat, cardsOnTable: [Card], optimalOnly: Bool = true) async throws -> DoubleDummyPlayScores {
-        let result = try await solver.solveBoard(remainingPBN: remainingDeal.pbn, trump: contract.suit.dds, trickLeader: trickLeader.dds, currentTrick: cardsOnTable.map({$0.dds}), returnAllCards: !optimalOnly)
-        let unpackedResult = unpackSolveBoardResults(result)
+        var unpackedResult: DoubleDummyPlayScores
+        if contract.suit != .blank {
+            let result = try await solver.solveBoard(remainingPBN: remainingDeal.pbn, trump: contract.suit.dds, trickLeader: trickLeader.dds, currentTrick: cardsOnTable.map({$0.dds}), returnAllCards: !optimalOnly)
+            unpackedResult = unpackSolveBoardResults(result)
+        } else {
+            unpackedResult = DoubleDummyPlayScores(tricksByCard: [:], bestTricks: nil)
+        }
         return unpackedResult
     }
     
