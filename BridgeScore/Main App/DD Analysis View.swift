@@ -58,8 +58,9 @@ struct DDAnalysisView : View {
                 if state.ddState == .ready {
                     Spacer().frame(height: 20)
                     DDAnalysisExpectedView(state: state)
-                    Spacer().frame(height: 20)
-                    if state.ddDiverged == nil || state.ddDiverged!.reason != .wrongContract {
+                    if (state.ddDiverged == nil || state.ddDiverged!.reason != .wrongContract) && (state.havePlay || state.ddDiverged != nil) {
+                        // Don't show if wrong contract, no tricks (unless lead was wrong)
+                        Spacer().frame(height: 20)
                         DDAnalysisDivergedView(state: state)
                     }
                     Spacer().frame(height: 40)
@@ -171,11 +172,11 @@ struct DDAnalysisParametersView : View {
                         HStack {
                             Spacer(minLength: 0)
                             Text("Analysing: " + state.contract.suit.colorString + " contracts by " + state.declarer.string)
-                            Spacer().frame(width: 40)
+                            Spacer().frame(width: 20)
                             CustomButton(text: "Change", color: .highlightButton) {
                                 state.ddState = .editing
                             }
-                            Spacer().frame(width: 40)
+                            Spacer().frame(width: 30)
                         }
                         .frame(height: 60)
                         .font(font)
@@ -305,13 +306,15 @@ struct DDAnalysisHandView : View {
                 }
             }
             .frame(width: 400, height: 250)
-            Spacer().frame(width: 20)
-            VStack(spacing: 0) {
-                let text = state.ddSelected == nil || state.ddSelected == state.nextCard ? "" : "Play " + state.ddSelected!.colorString
-                FloatingRoundedButton(attributedText: text) {
-                    state.replaceCard(board: board, selectedTraveller: $traveller, card: state.ddSelected!, seat: state.toPlay.offset(by: rotated))
+            VStack(alignment: .leading, spacing: 0) {
+                HStack {
+                    let text = state.ddSelected == nil || state.ddSelected == state.nextCard ? "" : "Play " + state.ddSelected!.colorString
+                    FloatingRoundedButton(attributedText: text) {
+                        state.replaceCard(board: board, selectedTraveller: $traveller, card: state.ddSelected!, seat: state.toPlay.offset(by: rotated))
+                    }
+                    .disabled(text == "")
+                    Spacer().frame(width: 10)
                 }
-                .disabled(text == "")
                 Spacer()
             }
             Spacer()

@@ -190,8 +190,10 @@ struct HandViewer: View {
         state.deal = Deal(cards: board.hand, playData: traveller.playData)
         state.contract = traveller.contract
         state.declarer = traveller.declarer
+        state.lead = Card(string: traveller.lead)
         state.tricksMade = traveller.tricksMade
         state.constructTricks(playData: traveller.playData, declarer: traveller.declarer, trumps: traveller.contract.suit)
+        state.havePlay = !state.tricks.isEmpty
     }
 }
 
@@ -539,7 +541,7 @@ struct HandViewSuit: View {
                                             view.frame(width: 30)
                                         }
                                         .onTapGesture {
-                                            if (playScore?.tricksByCard[card] ?? -1) > 0 {
+                                            if (playScore?.tricksByCard[card] ?? -1) >= 0 {
                                                 state.ddSelected = card
                                             }
                                         }

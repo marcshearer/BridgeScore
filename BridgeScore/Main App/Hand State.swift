@@ -13,6 +13,7 @@ import DDSKit
     var deal = Deal()
     var sitting: Seat = .unknown
     var tricks: [Trick] = []
+    var havePlay: Bool = false // Detects if had play from playData before double dummy replaced it
     var visible = Array(repeating: false, count: 4)
     var cardsPlayed = 0
     var animateTrick: Bool = false
@@ -20,6 +21,7 @@ import DDSKit
     var bidAnnounce = ""
     var contract = Contract()
     var declarer = Seat.unknown
+    var lead = Card()
     var tricksMade: Int = 0
     
     // AI analysis
@@ -246,6 +248,8 @@ import DDSKit
             selectedTraveller.wrappedValue = chooseMatchingTraveller(board: board, selectedTraveller: selectedTraveller.wrappedValue, myTraveller: myTraveller)
         }
         
+        let lead = Card(string: selectedTraveller.wrappedValue.lead)
+        
         if skipCardsPlayed < 0 {
             // Not skipping - initialise everything
             if ddDiverged == nil {
@@ -283,7 +287,8 @@ import DDSKit
             for cardNumber in 0...3 {
                 try Task.checkCancellation()
                 
-                if getCardsPlayed(trickNumber: trickNumber + 1, cardsPlayed: cardNumber) >= skipCardsPlayed {
+                let cardsPlayed = getCardsPlayed(trickNumber: trickNumber + 1, cardsPlayed: cardNumber)
+                if cardsPlayed >= skipCardsPlayed {
                     // Don't change any tricks / cards until we get to the skip point
                     
                     // Check projected scores for each card left in deal
@@ -292,9 +297,14 @@ import DDSKit
                     
                     // Calculate next card - start with any optimal card
                     var card = playScores.anyOptimal(preferHigh: sitting.pair == onLead.offset(by: cardNumber).pair)!
-                    if ddDiverged == nil && cardNumber < trick.cards.count {
+                    if ddDiverged == nil && cardNumber < trick.cards.count || cardsPlayed == 0 {
                         // Still convergent and have a next card - check if it is optimal
-                        let nextCard = trick.cards[cardNumber]
+                        var nextCard: Card
+                        if cardsPlayed == 0 && lead.suit != .blank {
+                            nextCard = lead
+                        } else {
+                            nextCard = trick.cards[cardNumber]
+                        }
                         if playScores.isOptimal(nextCard) {
                             card = nextCard
                         } else {
