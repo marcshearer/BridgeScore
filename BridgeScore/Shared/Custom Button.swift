@@ -10,6 +10,9 @@ import SwiftUI
 struct CustomButton : View {
     @Environment(\.isEnabled) private var isEnabled
     var text: String
+    var width: CGFloat = 130
+    var height: CGFloat = 40
+    var cornerRadius: CGFloat = 20
     var color: ThemeBackgroundColorName = .enabledButton
     var font: Font = inputTitleFont.bold(false)
     var action: ()->()
@@ -21,11 +24,11 @@ struct CustomButton : View {
             MiddleCentered {
                 Text(text)
             }
-            .frame(width: 130, height: 40)
+            .frame(width: width, height: height)
             .font(font)
             .palette(isEnabled ? color : .disabledButton)
             .opacity(isEnabled ? 1 : 0.7)
-            .cornerRadius(20)
+            .cornerRadius(cornerRadius)
         }
         .focusable(false)
     }

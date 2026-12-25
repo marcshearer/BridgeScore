@@ -19,7 +19,6 @@ import SwiftUI
     private let modelPrefix: String = "/v1beta/models/"
     internal var model: String = Settings.current.currentAIModel
     private let modelSuffix: String = ":generateContent"
-    private let apiKey = Private.geminiAPIKey
     internal let instructVersion = AIConfig.instructVersion
     
     private var endpointUrl: URL {
@@ -27,7 +26,7 @@ import SwiftUI
         components.scheme = "https"
         components.host = host
         components.path = "\(modelPrefix)\(model)\(modelSuffix)"
-        components.queryItems = [ URLQueryItem(name: "key", value: apiKey) ]
+        components.queryItems = [ URLQueryItem(name: "key", value: AIClient.apiKey) ]
         return components.url!
     }
         

@@ -14,9 +14,11 @@ public class AIAnalysisViewModel : ObservableObject {
     @Published private(set) var scorecard: ScorecardViewModel
     @Published public var boardIndex: Int
     @Published public var playerName: String
+    @Published public var clientId: String = ""
     @Published public var model: String = ""
     @Published public var instructVersion: Int = 0
     @Published public var text: String = ""
+    @Published public var date: Date = Date()
     
     // Linked managed objects - should only be referenced in this and the Data classes
     @Published internal var aiAnalysisMO: AIAnalysisMO?
@@ -28,9 +30,11 @@ public class AIAnalysisViewModel : ObservableObject {
             if self.scorecard.id != mo.scorecardId ||
                 self.boardIndex != mo.boardIndex ||
                 self.playerName != mo.playerName ||
+                self.clientId != mo.clientId ||
                 self.model != mo.model ||
                 self.instructVersion != mo.instructVersion ||
-                self.text != mo.text {
+                self.text != mo.text ||
+               self.date != mo.date {
                     result = true
             }
         } else {
@@ -45,16 +49,18 @@ public class AIAnalysisViewModel : ObservableObject {
         self.playerName = playerName
     }
     
-    convenience init(scorecard : ScorecardViewModel, boardIndex: Int, playerName: String, model: String, instructVersion: Int, text: String) {
+    convenience init(scorecard : ScorecardViewModel, boardIndex: Int, playerName: String, clientId: String, model: String, instructVersion: Int, text: String) {
         self.init(scorecard: scorecard, boardIndex: boardIndex, playerName: playerName)
+        self.clientId = clientId
         self.model = model
         self.instructVersion = instructVersion
         self.text = text
+        self.date = Date()
         self.revert()
     }
     
     public convenience init(scorecard: ScorecardViewModel, aiAnalysisMO: AIAnalysisMO) {
-        self.init(scorecard: scorecard, boardIndex: aiAnalysisMO.boardIndex, playerName: aiAnalysisMO.playerName, model: aiAnalysisMO.model, instructVersion: aiAnalysisMO.instructVersion, text: aiAnalysisMO.text)
+        self.init(scorecard: scorecard, boardIndex: aiAnalysisMO.boardIndex, playerName: aiAnalysisMO.playerName, clientId: aiAnalysisMO.clientId, model: aiAnalysisMO.model, instructVersion: aiAnalysisMO.instructVersion, text: aiAnalysisMO.text)
         self.aiAnalysisMO = aiAnalysisMO
         self.revert()
     }
@@ -66,9 +72,11 @@ public class AIAnalysisViewModel : ObservableObject {
             }
             self.boardIndex = mo.boardIndex
             self.playerName = mo.playerName
+            self.clientId = mo.clientId
             self.model = mo.model
             self.instructVersion = mo.instructVersion
             self.text = mo.text
+            self.date = mo.date
         }
     }
     
@@ -76,6 +84,7 @@ public class AIAnalysisViewModel : ObservableObject {
         self.scorecard = scorecard
         self.boardIndex = from.boardIndex
         self.playerName = from.playerName
+        self.clientId = from.clientId
         self.model = from.model
         self.instructVersion = from.instructVersion
         self.text = from.text
@@ -85,9 +94,11 @@ public class AIAnalysisViewModel : ObservableObject {
         self.aiAnalysisMO!.scorecardId = self.scorecard.scorecardId
         self.aiAnalysisMO!.boardIndex = self.boardIndex
         self.aiAnalysisMO!.playerName = self.playerName
+        self.aiAnalysisMO!.clientId = self.clientId
         self.aiAnalysisMO!.model = self.model
         self.aiAnalysisMO!.instructVersion = self.instructVersion
         self.aiAnalysisMO!.text = self.text
+        self.aiAnalysisMO!.date = self.date
     }
     
     public func save() {

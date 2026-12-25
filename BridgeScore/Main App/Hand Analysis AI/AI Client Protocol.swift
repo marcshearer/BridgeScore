@@ -36,6 +36,10 @@ extension AIClientProtocol {
         }
     }
     
+    static var apiKey: String {
+        KeychainHelper.read(forKey: "\(shared.clientId.rawValue)_api_key") ?? ""
+    }
+    
 }
 
 enum AIClientId: String, CaseIterable {

@@ -19,7 +19,6 @@ import SwiftUI
     private let modelPrefix: String = "/v1/messages"
     internal var model: String = Settings.current.currentAIModel
     private let modelSuffix: String = ""
-    private let apiKey = Private.claudeAPIKey
     internal let instructVersion = AIConfig.instructVersion
     
     private var endpointUrl: URL {
@@ -55,7 +54,7 @@ import SwiftUI
         var request = URLRequest(url: endpointUrl)
                 request.httpMethod = "POST"
                 request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-                request.setValue(apiKey, forHTTPHeaderField: "x-api-key")
+                request.setValue(AIClient.apiKey, forHTTPHeaderField: "x-api-key")
                 request.setValue("2023-06-01", forHTTPHeaderField: "anthropic-version")
                 request.httpBody = try JSONSerialization.data(withJSONObject: requestBody)
         

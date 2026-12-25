@@ -19,7 +19,6 @@ import SwiftUI
     private let modelPrefix: String = "/v1/responses"
     internal var model: String = Settings.current.currentAIModel
     private let modelSuffix: String = ""
-    private let apiKey = Private.openAIAPIKey
     internal let instructVersion = AIConfig.instructVersion
     
     private var endpointUrl: URL {
@@ -50,7 +49,7 @@ import SwiftUI
         var request = URLRequest(url: endpointUrl)
                 request.httpMethod = "POST"
                 request.setValue("application/json", forHTTPHeaderField: "Content-Type")
-                request.setValue("Bearer \(apiKey)", forHTTPHeaderField: "Authorization")
+                request.setValue("Bearer \(AIClient.apiKey)", forHTTPHeaderField: "Authorization")
                 request.httpBody = try JSONSerialization.data(withJSONObject: requestBody)
         
         let (data, response) = try await URLSession.shared.data(for: request)

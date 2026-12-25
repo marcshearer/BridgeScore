@@ -11,7 +11,9 @@ struct AIAnalysisView : View {
     var state: HandState
     @Binding var traveller: TravellerViewModel
     @Binding var playerName: String
-    @State var cached = false
+    @State var cached: AIAnalysisViewModel? = nil
+    @State var model: String = ""
+    @State var status: String = "Analysing..."
     var completion: ()->()
     
     @State var results: String? = nil
@@ -54,14 +56,13 @@ struct AIAnalysisView : View {
                             Spacer().frame(width: 30)
                         }
                         Spacer().frame(height: 20)
-                        let (_, modelName) = AIClient.shared.models.first(where: {$0.0 == Settings.current.currentAIModel!}) ?? ("" , "")
                         HStack {
                             Spacer().frame(width: 5)
-                            if cached {
-                                Text("Cached response")
+                            if let cached {
+                                Text("Cached \(Utility.dateString(cached.date, format: "MMM YYYY"))")
+                                Spacer()
                             }
-                            Spacer()
-                            TrailingText("\(Settings.current.currentAIClientId!.rawValue) \(modelName)")
+                            TrailingText("\(cached?.clientId ?? Settings.current.currentAIClientId!.rawValue) \(model)")
                             Spacer().frame(width: 5)
                         }
                         .foregroundColor(Palette.handPlayer.contrastText)
@@ -71,8 +72,9 @@ struct AIAnalysisView : View {
                     .palette(.handTable)
                 }
             } else {
-                MiddleCentered {
-                    FloatingRoundedButton(text: "Analysing...", width: 250, height: 70) { }
+                DDAnalysisWrapperView {
+                    MiddleCenteredText(text: status)
+                        .frame(width: 350, height: 100)
                         .font(defaultFont)
                 }
                 .frame(height: 300)
@@ -96,33 +98,39 @@ struct AIAnalysisView : View {
             }
         }
         .task(id: traveller) {
+            state.inAIAnalysis = true
             do {
-                state.inAIAnalysis = true
                 state.updatingAI = true
                 results = nil
                 if let existing = Scorecard.current.aiAnalysis(boardIndex: traveller.boardIndex, playerName: playerName, model: Settings.current.currentAIModel), existing.instructVersion >= AIConfig.minimumInstructVersion {
-                    cached = true
+                    cached = existing
                     results = existing.text
                     state.updatingAI = false
+                    (_, model) = AIClient.shared.models.first(where: {$0.0 == existing.model}) ?? ("" , "")
                 } else {
+                    cached = nil
                     // Wait for state to settle down
-                    cached = false
-                    try await Task.sleep(for: .milliseconds(500))
-                    if let payload = await AIIntegration.shared.buildPayload(state: state, traveller: traveller, deal: state.deal) {
-                        let (text, success) = try await AIIntegration.shared.analyseBoard(payload)
-                        results = text
-                        if success {
-                            if let existing = Scorecard.current.aiAnalysis(boardIndex: traveller.boardIndex, playerName: playerName, model: Settings.current.currentAIModel) {
-                                existing.model = Settings.current.currentAIModel
-                                existing.instructVersion = AIIntegration.shared.instructVersion
-                                existing.text = text
-                                existing.save()
+                    if AIClient.apiKey.trim() == "" {
+                        status = "No API Key found!"
+                    } else {
+                        try await Task.sleep(for: .milliseconds(500))
+                        if let payload = await AIIntegration.shared.buildPayload(state: state, traveller: traveller, deal: state.deal) {
+                            let (text, success) = try await AIIntegration.shared.analyseBoard(payload)
+                            results = text
+                            if success {
+                                (_, model) = AIClient.shared.models.first(where: {$0.0 == Settings.current.currentAIModel}) ?? ("" , "")
+                                if let existing = Scorecard.current.aiAnalysis(boardIndex: traveller.boardIndex, playerName: playerName, model: Settings.current.currentAIModel) {
+                                    existing.model = Settings.current.currentAIModel
+                                    existing.instructVersion = AIIntegration.shared.instructVersion
+                                    existing.text = text
+                                    existing.save()
+                                } else {
+                                    let new = AIAnalysisViewModel(scorecard: Scorecard.current.scorecard!, boardIndex: traveller.boardIndex, playerName: playerName, clientId: Settings.current.currentAIClientId.rawValue, model: Settings.current.currentAIModel, instructVersion: AIIntegration.shared.instructVersion, text: text)
+                                    new.insert()
+                                }
                             } else {
-                                let new = AIAnalysisViewModel(scorecard: Scorecard.current.scorecard!, boardIndex: traveller.boardIndex, playerName: playerName, model: Settings.current.currentAIModel, instructVersion: AIIntegration.shared.instructVersion, text: text)
-                                new.insert()
+                                fatalError("Unable to build payload")
                             }
-                        } else {
-                            fatalError("Unable to build payload")
                         }
                     }
                     state.updatingAI = false

@@ -15,9 +15,11 @@ public class AIAnalysisMO: NSManagedObject, ManagedObject {
     @NSManaged public var scorecardId: UUID
     @NSManaged public var boardIndex16: Int16
     @NSManaged public var playerName: String
+    @NSManaged public var clientId: String
     @NSManaged public var model: String
     @NSManaged public var instructVersion16: Int16
     @NSManaged public var text: String
+    @NSManaged public var date: Date
 
     convenience init() {
         self.init(context: CoreData.context)

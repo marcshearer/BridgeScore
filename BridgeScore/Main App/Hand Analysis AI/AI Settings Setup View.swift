@@ -12,6 +12,7 @@ struct AISettingsSetupView : View {
     @State var selectedClientId: String = Settings.current.currentAIClientId!.rawValue
     @State var selectedModel: String = Settings.current.currentAIModel!
     @State var models: [(id: String, name: String)] = []
+    @State var apiKey: String = ""
     let id = aiSettingsSetupViewId
     
     var body: some View {
@@ -21,7 +22,7 @@ struct AISettingsSetupView : View {
                 InsetView(color: Palette.alternate) {
                     VStack {
                         Spacer().frame(height: 50)
-                        HStack {
+                        HStack(spacing: 0) {
                             Spacer().frame(width: 50)
                             LeadingText("Preferred AI Provider:")
                                 .frame(width: 280)
@@ -33,11 +34,12 @@ struct AISettingsSetupView : View {
                                     Settings.current.currentAIClientId = AIClientId(rawValue: selectedClientId)
                                     models = AIClient.shared.models
                                     selectedModel = models.first!.name
+                                    readApiKey()
                                 }
                             Spacer()
                         }
                         Spacer().frame(height: 50)
-                        HStack {
+                        HStack(spacing: 0) {
                             Spacer().frame(width: 50)
                             LeadingText("Preferred Model:")
                                 .frame(width: 280)
@@ -48,6 +50,38 @@ struct AISettingsSetupView : View {
                                 .onChange(of: selectedModel, initial: false) {
                                     Settings.current.currentAIModel = models.first(where: {$0.name == selectedModel})!.id
                                 }
+                            Spacer()
+                        }
+                        Spacer().frame(height: 50)
+                        HStack(spacing: 0) {
+                            Spacer().frame(width: 50)
+                            LeadingText("\(selectedClientId) API Key:")
+                                .id(selectedClientId)
+                                .frame(width: 280)
+                            HStack(spacing: 0) {
+                                Text(apiKey != "" ? apiKey : "Not found")
+                                Spacer()
+                            }
+                            .padding(.horizontal, 14)
+                            .padding(.vertical, 10)
+                            .frame(width: 300)
+                            .palette(.background, apiKey != "" ? .normal : .faint)
+                            .cornerRadius(10)
+                            
+                            Spacer().frame(width: 50)
+                            CustomButton(text: "\(apiKey != "" ? "Replace" : "Insert") From Clipboard", width: 250, height: 50, cornerRadius: 10, color: .highlightButton) {
+                                pasteFromClipboard()
+                            }
+
+                            Spacer()
+                        }
+                        Spacer().frame(height: 20)
+                        HStack(spacing: 0) {
+                            Spacer().frame(width: 680)
+                            CustomButton(text: "Clear Key", height: 50, cornerRadius: 10, color: .enabledButton) {
+                                KeychainHelper.delete(forKey: keyChainKey)
+                                apiKey = ""
+                            }
                             Spacer()
                         }
                         Spacer()
@@ -62,10 +96,33 @@ struct AISettingsSetupView : View {
                 selectedClientId = Settings.current.currentAIClientId?.rawValue ?? AIClientId.gemini.rawValue
                 models = AIClient.shared.models
                 selectedModel = models.first(where: {$0.id == Settings.current.currentAIModel})?.name ?? models.first!.name
+                readApiKey()
             }
             .onDisappear {
                 Settings.current.save()
             }
+        }
+    }
+    
+    var keyChainKey: String {
+        "\(selectedClientId)_api_key"
+    }
+    
+    func readApiKey() {
+        let key = KeychainHelper.read(forKey: keyChainKey) ?? ""
+        if key == "" {
+            apiKey = ""
+        } else {
+            apiKey = "\(key.prefix(4))••••••••\(key.suffix(4))"
+        }
+    }
+    
+    func pasteFromClipboard() {
+        if let key = UIPasteboard.general.string?
+            .trimmingCharacters(in: .whitespacesAndNewlines),
+           !key.isEmpty {
+            KeychainHelper.save(key, forKey: keyChainKey)
+            apiKey = "\(key.prefix(4))••••••••\(key.suffix(4))"
         }
     }
 }
