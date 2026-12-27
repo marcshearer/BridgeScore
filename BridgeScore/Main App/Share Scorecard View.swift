@@ -233,7 +233,7 @@ struct ShareScorecardView: View {
                     Spacer()
                 }
                 .sheet(item: $mailAttachment) { attachment in
-                    ScorecardMailView(scorecard: scorecard, toEmail: toPlayer?.email ?? "", fromEmail: MasterData.shared.scorer!.email, body: body(shareMethod: shareMethod, signature: true), attachment: attachment, isShowing: $mailShowing, result: $result)
+                    ScorecardMailView(scorecard: scorecard, toEmail: toPlayer?.email ?? "", fromEmail: MasterData.shared.scorer!.email, body: body(shareMethod: shareMethod, signature: true), attachment: attachment, mailShowing: $mailShowing, result: $result)
                 }
                 .background(Palette.alternate.background)
                 .cornerRadius(10)
@@ -254,9 +254,9 @@ struct ShareScorecardView: View {
                     if !mailShowing {
                         if case .success(let reason) = result {
                             if reason == .cancelled {
-                                    // Allow retry
+                                // Allow retry
                             } else {
-                                    // Success - close
+                                // Success - close
                                 presentationMode.wrappedValue.dismiss()
                             }
                         } else {
@@ -425,26 +425,29 @@ struct ShareScorecardView: View {
 }
 
 struct ScorecardMailView: UIViewControllerRepresentable {
+    @Environment(\.dismiss) private var dismiss
     @State var scorecard: ScorecardViewModel
     @State var toEmail: String
     @State var fromEmail: String
     @State var body: String
     @State var attachment: MailAttachment
-    @Binding var isShowing: Bool
+    @Binding var mailShowing: Bool
     @Binding var result: Result<MFMailComposeResult, Error>?
 
     class Coordinator: NSObject, MFMailComposeViewControllerDelegate {
-
-        @Binding var isShowing: Bool
+        let dismiss: DismissAction
+        @Binding var mailShowing: Bool
         @Binding var scorecard: ScorecardViewModel
         @Binding var toEmail: String
         @Binding var result: Result<MFMailComposeResult, Error>?
 
-        init(isShowing: Binding<Bool>,
+        init(dismiss: DismissAction,
+             mailShowing: Binding<Bool>,
              scorecard: Binding<ScorecardViewModel>,
              toEmail: Binding<String>,
              result: Binding<Result<MFMailComposeResult, Error>?>) {
-            _isShowing = isShowing
+            self.dismiss = dismiss
+            _mailShowing = mailShowing
             _scorecard = scorecard
             _toEmail = toEmail
             _result = result
@@ -454,7 +457,8 @@ struct ScorecardMailView: UIViewControllerRepresentable {
                                    didFinishWith result: MFMailComposeResult,
                                    error: Error?) {
             defer {
-                isShowing = false
+                mailShowing = false
+                dismiss()
             }
             if let error = error {
                 self.result = .failure(error)
@@ -469,7 +473,7 @@ struct ScorecardMailView: UIViewControllerRepresentable {
     }
 
     func makeCoordinator() -> Coordinator {
-        return Coordinator(isShowing: $isShowing, scorecard: $scorecard, toEmail: $toEmail,
+        return Coordinator(dismiss: dismiss, mailShowing: $mailShowing, scorecard: $scorecard, toEmail: $toEmail,
                            result: $result)
     }
 
@@ -483,6 +487,7 @@ struct ScorecardMailView: UIViewControllerRepresentable {
         if !attachment.data.isEmpty {
             mailViewController.addAttachmentData(attachment.data, mimeType: attachment.mimeType, fileName: attachment.fileName)
         }
+        mailShowing = true
         return mailViewController
     }
 
