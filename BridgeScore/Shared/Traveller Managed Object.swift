@@ -48,6 +48,11 @@ public class TravellerMO: NSManagedObject, ManagedObject, Identifiable {
         set { self.boardIndex16 = Int16(newValue) }
     }
     
+    public var leadCard: Card {
+        get { Card(string: lead) }
+        set { lead = newValue.string}
+    }
+    
     public var declarer: Seat {
         get { Seat(rawValue: Int(declarer16)) ?? .unknown }
         set { self.declarer16 = Int16(newValue.rawValue) }

@@ -1049,6 +1049,32 @@ class Scorecard {
         return result
     }
     
+    public static func getBoardTraveller(for playerName: String, boardIndex: Int) -> (BoardViewModel, TravellerViewModel, Seat)? {
+        var result: (BoardViewModel, TravellerViewModel, Seat)?
+        if let board = Scorecard.current.boards[boardIndex] {
+            if !Scorecard.current.travellerList.isEmpty {
+                for traveller in Scorecard.current.travellerList.filter({$0.boardIndex == boardIndex}) {
+                    if let seat = playerMatch(playerName: playerName, traveller: traveller) {
+                        result = (board, traveller, seat)
+                        break
+                    }
+                }
+            }
+        }
+        return result
+    }
+    
+    private static func playerMatch(playerName: String, traveller: TravellerViewModel) -> Seat? {
+        for seat in Seat.validCases {
+            if let ranking = traveller.ranking(seat: seat) {
+                if ranking.players[seat] == playerName {
+                    return seat
+                }
+            }
+        }
+        return nil
+    }
+    
     public static func myRanking(session: Int?) -> RankingViewModel? {
         var result: RankingViewModel?
         if let scorer = Scorecard.current.scorecard?.scorer {

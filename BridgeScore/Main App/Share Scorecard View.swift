@@ -9,6 +9,20 @@ import UIKit
 import SwiftUI
 import MessageUI
 
+enum ShareMethod: String, CaseIterable, Identifiable, RawRepresentable {
+    var id: String { rawValue }
+    
+    case pdf = "PDF Format"
+    case app = "Bridge Score Format"
+}
+
+struct MailAttachment: Identifiable {
+    let id = UUID()
+    let data: Data
+    let mimeType: String
+    let fileName: String
+}
+
 struct ShareScorecardView: View {
     var id = UUID()
     @Environment(\.presentationMode) var presentationMode: Binding<PresentationMode>
@@ -18,17 +32,22 @@ struct ShareScorecardView: View {
     @State private var result: Result<MFMailComposeResult, Error>?
     @State private var players: [PlayerViewModel] = []
     @State private var playerIndex: Int = -1
-    @State private var showMail = false
+    @State private var mailShowing = false
     @State private var toPlayer: PlayerViewModel! = nil
     @State private var includeComment = false
     @State private var includeResponsible = false
-    @State var attachmentData: Data?
     @State var frame: CGRect?
     @State var dismissView: Bool = false
     @State var playerName: String?
     @State var responsibleDisabled: Bool = true
     @State var firstTime: Bool = true
     var playerNames: [String] = []
+    @State var shareMethod: ShareMethod = .pdf
+    @State private var mailAttachment: MailAttachment?
+    @State private var isExporting = false
+    @State private var iteration = 0
+    @State private var includeAllBoards = false
+    @State private var includeBelow = 40
     
     init(scorecard: ScorecardViewModel, frame: CGRect? = nil, initialYOffset: CGFloat = 0) {
         self.scorecard = scorecard
@@ -112,15 +131,47 @@ struct ShareScorecardView: View {
                             }
                         }
                         InsetView(title: "Content") {
-                            VStack {
+                            VStack(alignment: .leading) {
+                                Spacer().frame(height: 30)
+                                HStack(spacing: 0) {
+                                    HStack(spacing: 0) {
+                                        Text("Share in")
+                                        Spacer()
+                                    }
+                                    .frame(width: 220)
+                                    SegmentedPicker(options: ShareMethod.allCases, selection: $shareMethod, label: { method, selected  in
+                                        Text(method.rawValue)
+                                    })
+                                    .frame(width: 400, height: 20)
+                                    Spacer()
+                                }
+                                Spacer().frame(height: 30)
                                 HStack {
                                     Spacer().frame(width: 14)
-                                    InputToggle(title: "Include comments", field: $includeComment, disabled: Binding.constant(false), topSpace: 30, width: 40, inlineTitleWidth: 200)
+                                    InputToggle(title: "Include all boards", field: $includeAllBoards, disabled: Binding.constant(false), topSpace: 15, width: 40, inlineTitleWidth: 200)
+                                        .disabled(shareMethod != .pdf)
+                                        .palette(.background, shareMethod != .pdf ? .faint : .normal)
+                                    Spacer().frame(width: 20)
+                                    HStack(spacing: 0) {
+                                        InputInt(title: "Include below", field: $includeBelow, topSpace: 0, height: 40, width: 50, maxCharacters: 2, inlineTitleWidth: 120)
+                                            .disabled(shareMethod != .pdf || includeAllBoards)
+                                        Text(scorecard.type.boardScoreType.suffix)
+                                    }
+                                    .palette(.background, shareMethod != .pdf || includeAllBoards ? .faint : .normal)
+                                    Spacer()
+                                }
+                                HStack {
+                                    Spacer().frame(width: 14)
+                                    InputToggle(title: "Include comments", field: $includeComment, disabled: Binding.constant(false), topSpace: 0, width: 40, inlineTitleWidth: 200)
+                                        .disabled(shareMethod == .pdf)
+                                        .palette(.background, shareMethod == .pdf ? .faint : .normal)
                                     Spacer()
                                 }
                                 HStack {
                                     Spacer().frame(width: 14)
                                     InputToggle(title: "Include responsible", field: $includeResponsible, disabled: $responsibleDisabled, topSpace: 10, width: 40, inlineTitleWidth: 200)
+                                        .disabled(shareMethod == .pdf)
+                                        .palette(.background, shareMethod == .pdf ? .faint : .normal)
                                     Spacer()
                                 }
                                 Spacer().frame(height: 20)
@@ -133,11 +184,24 @@ struct ShareScorecardView: View {
                                 Spacer().frame(height: 20)
                             }
                             Button {
-                                if let playerName = playerName, let data = Export.export(scorecard: scorecard, playerName: playerName, includeComment: includeComment, includeResponsible: includeResponsible, rotateTo: rotateTo) {
-                                    attachmentData = data
-                                    showMail = true
+                                let fileName = "\(scorecard.desc) \(scorecard.date.toString(format: "yyyy-MM-dd", localized: false))"
+                                if shareMethod == .app {
+                                    // Bridge Score App format
+                                    if let playerName, let data = Export.export(scorecard: scorecard, playerName: playerName, includeComment: includeComment, includeResponsible: includeResponsible, rotateTo: rotateTo) {
+                                        sendScorecardEmail(to: toPlayer?.email ?? "", subject: "Sharing \(fileName)", shareMethod: shareMethod, data: data, fileName: "\(fileName).bsjson", mimeType: "application/json")
+                                    } else {
+                                        MessageBox.shared.show("Error Exporting Scorecard")
+                                    }
                                 } else {
-                                    MessageBox.shared.show("Error Exporting Scorecard")
+                                    // PDF Format
+                                    MessageBox.shared.show("Preparing Document...", okText: nil, okAction: {
+                                        Task {
+                                            if let playerName, let url = await PDFExport.exportSessionPDF(filename: "\(fileName).pdf", playerName: playerName, includeAll: includeAllBoards, includeBelow: includeBelow) {
+                                                sendScorecardEmail(to: toPlayer?.email ?? "", subject: "Sharing \(fileName)", shareMethod: shareMethod, fileURL: url, mimeType: "application/pdf")
+                                            }
+                                            MessageBox.shared.hide()
+                                        }
+                                    })
                                 }
                             } label: {
                                 VStack {
@@ -168,8 +232,8 @@ struct ShareScorecardView: View {
                     }
                     Spacer()
                 }
-                .sheet(isPresented: $showMail) {
-                    ScorecardMailView(scorecard: scorecard, toEmail: toPlayer?.email ?? "", fromEmail: MasterData.shared.scorer!.email, attachmentData: attachmentData, isShowing: $showMail, result: $result)
+                .sheet(item: $mailAttachment) { attachment in
+                    ScorecardMailView(scorecard: scorecard, toEmail: toPlayer?.email ?? "", fromEmail: MasterData.shared.scorer!.email, body: body(shareMethod: shareMethod, signature: true), attachment: attachment, isShowing: $mailShowing, result: $result)
                 }
                 .background(Palette.alternate.background)
                 .cornerRadius(10)
@@ -181,12 +245,13 @@ struct ShareScorecardView: View {
                             yOffset = frame!.minY
                         }
                     }
+                    includeBelow = (scorecard.type.boardScoreType == .percent ? 40 : 0)
                 }
                 .onChange(of: playerIndex, initial: false) { (from, to) in
                     updatePlayerName(from: from, to: to)
                 }
-                .onChange(of: showMail, initial: false) {
-                    if !showMail {
+                .onChange(of: mailShowing, initial: false) {
+                    if !mailShowing {
                         if case .success(let reason) = result {
                             if reason == .cancelled {
                                     // Allow retry
@@ -217,6 +282,64 @@ struct ShareScorecardView: View {
                 }
             }
         }
+    }
+    
+    func sendScorecardEmail(to recipient: String, subject: String, shareMethod: ShareMethod, fileURL: URL? = nil, data: Data? = nil, fileName: String? = nil, mimeType: String) {
+        var fileURL = fileURL
+        if fileURL == nil {
+            // If no file URL then data and filename will have been passed - write to temp file
+            fileURL = FileManager.default.temporaryDirectory.appendingPathComponent(fileName!)
+            do {
+                try data!.write(to: fileURL!, options: .atomic)
+            } catch {
+                return
+            }
+        }
+        
+        #if targetEnvironment(macCatalyst)
+        if let sharingClass = NSClassFromString("NSSharingService") as? NSObject.Type {
+            mailShowing = true
+            let selector = NSSelectorFromString("sharingServiceNamed:")
+            if sharingClass.responds(to: selector),
+               let unmanaged = sharingClass.perform(selector, with: "com.apple.share.Mail.compose" as NSString),
+               let service = unmanaged.takeUnretainedValue() as? NSObject {
+                service.setValue(recipient.isEmpty ? [] : [recipient], forKey: "recipients")
+                service.setValue(subject, forKey: "subject")
+                
+                let performSelector = NSSelectorFromString("performWithItems:")
+                if service.responds(to: performSelector) {
+                    service.perform(performSelector, with: [body(shareMethod: shareMethod, signature: false), fileURL!])
+                    result = .success(MFMailComposeResult.sent)
+                    Utility.executeAfter(delay: 0.5) {
+                        mailShowing = false
+                    }
+                    return
+                }
+            }
+        }
+        #endif
+        
+        // On iPad / iPhone (or fallback if Mail isn't configured on Mac):
+        if let data = try? Data(contentsOf: fileURL!) {
+            mailAttachment = MailAttachment(
+                data: data,
+                mimeType: mimeType,
+                fileName: fileURL!.lastPathComponent
+            )
+        }
+    }
+    
+    func body(shareMethod: ShareMethod, signature: Bool = true) -> String {
+        var result = "<html><head/><body><p>Attached is a copy of the \(scorecard.desc) event as played by \(scorecard.scorer!.name) and \(scorecard.partner!.name) in \(scorecard.location!.name) on \(Utility.dateString(scorecard.date, style: .full)).</p><p>"
+        if shareMethod == .app {
+            result += "Click on the attachment to import it into your Bridge Score history."
+        }
+        result += "</p>"
+        if signature {
+            result += "<p>Regards,<br/>\(scorecard.scorer!.name)</p>"
+        }
+        result += "</body></html>"
+        return result
     }
     
     func getPlayerNames() -> [String] {
@@ -305,7 +428,8 @@ struct ScorecardMailView: UIViewControllerRepresentable {
     @State var scorecard: ScorecardViewModel
     @State var toEmail: String
     @State var fromEmail: String
-    @State var attachmentData: Data?
+    @State var body: String
+    @State var attachment: MailAttachment
     @Binding var isShowing: Bool
     @Binding var result: Result<MFMailComposeResult, Error>?
 
@@ -355,8 +479,10 @@ struct ScorecardMailView: UIViewControllerRepresentable {
         mailViewController.setPreferredSendingEmailAddress(fromEmail)
         mailViewController.setToRecipients([toEmail])
         mailViewController.setSubject("Sharing: \(scorecard.desc)")
-        mailViewController.setMessageBody("<html><head/><body><p>Attached is a copy of the \(scorecard.desc) event as played by \(scorecard.scorer!.name) and \(scorecard.partner!.name) in the \(scorecard.location!.name) on \(Utility.dateString(scorecard.date, style: .full)).</p><p>Click on the attachment to import it into your Bridge Score history.</p><p>Regards,<br/>\(scorecard.scorer!.name)</p></body></html>", isHTML: true)
-        mailViewController.addAttachmentData(attachmentData!, mimeType: "json", fileName: "\(scorecard.desc).bsjson")
+        mailViewController.setMessageBody(body, isHTML: true)
+        if !attachment.data.isEmpty {
+            mailViewController.addAttachmentData(attachment.data, mimeType: attachment.mimeType, fileName: attachment.fileName)
+        }
         return mailViewController
     }
 

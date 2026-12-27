@@ -261,7 +261,7 @@ class ImportedScorecard: NSObject, ObservableObject {
                     traveller.made = importedTraveller.made ?? 0
                     traveller.nsScore = importedTraveller.nsScore ?? 0
                     traveller.nsXImps = importedTraveller.nsXImps ?? 0
-                    traveller.lead = importedTraveller.lead ?? ""
+                    traveller.lead = Card(string: importedTraveller.lead ?? "")
                     traveller.playData = importedTraveller.playData ?? ""
                     
                     Scorecard.current.insert(traveller: traveller)

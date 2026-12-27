@@ -21,7 +21,7 @@ import CoreData
     @Published public var nsXImps: Float = 0
     @Published public var rankingNumber: [Seat:Int] = [:]
     @Published public var section: [Seat:Int] = [:]
-    @Published public var lead: String = ""
+    @Published public var lead: Card = Card()
     @Published public var playData: String = ""
     @Published public var biddingRejected: Bool = false
     @Published public var playRejected: Bool = false
@@ -62,7 +62,7 @@ import CoreData
                 self.nsXImps != mo.nsXImps ||
                 self.rankingNumber != mo.rankingNumber ||
                 self.section != mo.section ||
-                self.lead != mo.lead ||
+                self.lead != mo.leadCard ||
                 self.playData != mo.playData ||
                 self.biddingRejected == mo.biddingRejected ||
                 self.playRejected == mo.playRejected {
@@ -105,7 +105,7 @@ import CoreData
             self.nsXImps = mo.nsXImps
             self.rankingNumber = mo.rankingNumber
             self.section = mo.section
-            self.lead = mo.lead
+            self.lead = mo.leadCard
             self.playData = mo.playData
             self.biddingRejected = mo.biddingRejected
             self.playRejected = mo.playRejected
@@ -123,7 +123,7 @@ import CoreData
             mo.nsXImps = nsXImps
             mo.rankingNumber = rankingNumber
             mo.section = section
-            mo.lead = lead
+            mo.leadCard = lead
             mo.playData = playData
             mo.biddingRejected = biddingRejected
             mo.playRejected = playRejected

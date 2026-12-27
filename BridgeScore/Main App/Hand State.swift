@@ -248,7 +248,7 @@ import DDSKit
             selectedTraveller.wrappedValue = chooseMatchingTraveller(board: board, selectedTraveller: selectedTraveller.wrappedValue, myTraveller: myTraveller)
         }
         
-        let lead = Card(string: selectedTraveller.wrappedValue.lead)
+        let lead = selectedTraveller.wrappedValue.lead
         
         if skipCardsPlayed < 0 {
             // Not skipping - initialise everything

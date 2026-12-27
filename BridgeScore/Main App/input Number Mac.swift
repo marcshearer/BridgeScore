@@ -8,6 +8,7 @@
 import SwiftUI
 
 struct InputNumberMac : View {
+    @Environment(\.isEnabled) private var isEnabled
     
     var title: String?
     @Binding var field: Float?
@@ -48,7 +49,6 @@ struct InputNumberMac : View {
                 HStack {
                     InputTitle(title: title, message: message, topSpace: topSpace, width: (width == nil ? nil : width! + leadingSpace + 16))
                 }
-                Spacer().frame(height: 8)
             } else {
                 Spacer().frame(height: topSpace)
             }
@@ -64,51 +64,56 @@ struct InputNumberMac : View {
                                 Spacer()
                             }
                         }
-                        Spacer().frame(height: 13)
+                        Spacer()
                     }
                     .frame(width: inlineTitleWidth, height: height)
                 }
 
-                HStack {
+                HStack(alignment: .center) {
                     Spacer().frame(width: 4)
                     
                     UndoWrapper(text) { text in
                         Spacer()
-                        TextEditor(text: text)
-                        .onChange(of: text.wrappedValue, initial: false) { (_, newValue) in
-                            if text.wrappedValue.contains("\n") {
-                                text.wrappedValue = Float(text.wrappedValue)?.toString(places: places) ?? ""
-                                focused = false
-                            } else {
-                                let filtered = newValue.filter { characters.contains($0) }
-                                let oldField = field
-                                if filtered != newValue {
-                                    text.wrappedValue = filtered
-                                }
-                                let trailingDecimal = (places > 0 && text.wrappedValue.rtrim().right(1) == "." ? ("." + text.wrappedValue.components(separatedBy: ".").last!) : "")
-                                if text.wrappedValue != "" && text.wrappedValue != "-" {
-                                    if let float = Float(text.wrappedValue) {
-                                        text.wrappedValue = float.toString(places: places) + trailingDecimal
+                        VStack {
+                            Spacer().frame(height: 2)
+                            Spacer(minLength: 0)
+                            TextEditor(text: text)
+                                .onChange(of: text.wrappedValue, initial: false) { (_, newValue) in
+                                    if text.wrappedValue.contains("\n") {
+                                        text.wrappedValue = Float(text.wrappedValue)?.toString(places: places) ?? ""
+                                        focused = false
                                     } else {
-                                        text.wrappedValue = field?.toString(places: places) ?? ""
+                                        let filtered = newValue.filter { characters.contains($0) }
+                                        let oldField = field
+                                        if filtered != newValue {
+                                            text.wrappedValue = filtered
+                                        }
+                                        let trailingDecimal = (places > 0 && text.wrappedValue.rtrim().right(1) == "." ? ("." + text.wrappedValue.components(separatedBy: ".").last!) : "")
+                                        if text.wrappedValue != "" && text.wrappedValue != "-" {
+                                            if let float = Float(text.wrappedValue) {
+                                                text.wrappedValue = float.toString(places: places) + trailingDecimal
+                                            } else {
+                                                text.wrappedValue = field?.toString(places: places) ?? ""
+                                            }
+                                        }
+                                        if text.wrappedValue.length > min(maxCharacters, 7 + places + (negative ? 1 : 0)) {
+                                            text.wrappedValue = (field?.toString(places: places) ?? "")
+                                        } else {
+                                            field = Float(text.wrappedValue)
+                                            if oldField != field {
+                                                onChange?(field)
+                                            }
+                                        }
                                     }
                                 }
-                                if text.wrappedValue.length > min(maxCharacters, 7 + places + (negative ? 1 : 0)) {
-                                    text.wrappedValue = (field?.toString(places: places) ?? "")
-                                } else {
-                                    field = Float(text.wrappedValue)
-                                    if oldField != field {
-                                        onChange?(field)
-                                    }
-                                }
-                            }
+                                .focused($focused)
+                                .lineLimit(1)
+                                .padding(.all, 1)
+                                .keyboardType(keyboardType)
+                                .autocapitalization(.none)
+                                .disableAutocorrection(false)
+                            Spacer(minLength: 0)
                         }
-                        .focused($focused)
-                        .lineLimit(1)
-                        .padding(.all, 1)
-                        .keyboardType(keyboardType)
-                        .autocapitalization(.none)
-                        .disableAutocorrection(false)
                     }
                 }
                 .if(width != nil) { (view) in
@@ -127,6 +132,7 @@ struct InputNumberMac : View {
                 text.wrappedValue = (field == nil ? "" : field!.toString(places: places))
             }
         }
+        .palette(.clear, isEnabled ? .normal : .faint)
         .frame(height: self.height + ((self.inlineTitle ? 0 : self.topSpace) + (title == nil || inlineTitle ? 0 : 30)))
         .if(width != nil) { (view) in
             view.frame(width: width! + leadingSpace + (inlineTitle && title != nil ? inlineTitleWidth : 0) + 16)

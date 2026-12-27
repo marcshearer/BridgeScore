@@ -42,8 +42,10 @@ class MessageBox : ObservableObject {
     }
     
     public func set(text: String, hideButtons: Bool = true) {
-        MessageBox.shared.okText = nil
-        MessageBox.shared.cancelText = nil
+        if hideButtons {
+            MessageBox.shared.okText = nil
+            MessageBox.shared.cancelText = nil
+        }
         MessageBox.shared.text = text
     }
 }
@@ -130,6 +132,12 @@ struct MessageBoxView: View {
                     Spacer()
                 }
                 Spacer()
+            }
+        }
+        .onAppear {
+            if values.okText == nil , let okAction = values.okAction {
+                values.okAction = nil
+                okAction()
             }
         }
     }

@@ -83,12 +83,17 @@ struct InputIntIOS : View {
             HStack {
                 Spacer().frame(width: leadingSpace)
                 if title != nil && inlineTitle {
-                    HStack {
-                        Spacer().frame(width: 6)
-                        Text(title!)
-                        Spacer()
+                    VStack {
+                        Spacer(minLength: 0)
+                        HStack {
+                            Spacer().frame(width: 6)
+                            Text(title!)
+                            Spacer()
+                        }
+                        Spacer(minLength: 0)
                     }
                     .frame(width: inlineTitleWidth)
+                    .frame(height: height)
                 }
                 
                 HStack {

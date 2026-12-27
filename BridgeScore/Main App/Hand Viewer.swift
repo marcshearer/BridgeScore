@@ -190,7 +190,7 @@ struct HandViewer: View {
         state.deal = Deal(cards: board.hand, playData: traveller.playData)
         state.contract = traveller.contract
         state.declarer = traveller.declarer
-        state.lead = Card(string: traveller.lead)
+        state.lead = traveller.lead
         state.tricksMade = traveller.tricksMade
         state.constructTricks(playData: traveller.playData, declarer: traveller.declarer, trumps: traveller.contract.suit)
         state.havePlay = !state.tricks.isEmpty
@@ -1148,7 +1148,8 @@ struct HandViewOptimum: View {
                                 Spacer().frame(width: 10)
                                 Text("Par:  ")
                                     .foregroundColor(Palette.handTable.contrastText).bold()
-                                Text("\(optimumScore.contract.colorCompact)\(Scorecard.madeString(made: optimumScore.made))  \(optimumScore.declarers.map({$0.short}).joined()) ")
+                                let declarers = Array(Set(optimumScore.declarers.map({$0.short}))).sorted(by:{$0 < $1})
+                                Text("\(optimumScore.contract.colorCompact)\(Scorecard.madeString(made: optimumScore.made))  \(declarers.joined())  ")
                                 Text("\(String(format: "%+d", (sitting.pair == .ns ? 1 : -1) * optimumScore.nsPoints))")
                                     .foregroundColor(Palette.handTable.contrastText)
                                 Spacer()
@@ -1163,7 +1164,7 @@ struct HandViewOptimum: View {
                         } label: {
                             CenteredText("DD Analysis")
                                 .lineLimit(2)
-                                .font(defaultFont)
+                                .font(mediumFont)
                                 .underline()
                                 .minimumScaleFactor(0.6)
                                 .foregroundColor(Palette.handTable.themeText)

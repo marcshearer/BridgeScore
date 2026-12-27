@@ -8,12 +8,13 @@
 import SwiftUI
 
 struct AIAnalysisView : View {
-    var state: HandState
+    @State var state: HandState
     @Binding var traveller: TravellerViewModel
     @Binding var playerName: String
     @State var cached: AIAnalysisViewModel? = nil
     @State var model: String = ""
     @State var status: String = "Analysing..."
+    var noTask: Bool = false
     var completion: ()->()
     
     @State var results: String? = nil
@@ -30,14 +31,14 @@ struct AIAnalysisView : View {
                     VStack {
                         Spacer().frame(height: 20)
                         HStack {
-                            Spacer().frame(width: 50)
+                            Spacer().frame(minWidth: 30, maxWidth: 50)
                             Image(systemName: "sparkles")
                             Spacer().frame(width: 10)
                             Text("AI Analysis")
                             Spacer()
                             Text("\(traveller.contract.compact)\(traveller.declarer.short) \(state.madeString)")
                             Spacer()
-                            Text("\(scoreType.prefix(score: score))\(score.toString(places: scoreType.places))\(scoreType.suffix)")
+                            Text("\(scoreType.prefix(score: score))\(score.toString(places: min(1, scoreType.places)))\(scoreType.suffix)")
                             Spacer().frame(width: 50)
                         }
                         .font(defaultFont).bold()
@@ -98,48 +99,66 @@ struct AIAnalysisView : View {
             }
         }
         .task(id: traveller) {
-            state.inAIAnalysis = true
-            do {
-                state.updatingAI = true
-                results = nil
-                if let existing = Scorecard.current.aiAnalysis(boardIndex: traveller.boardIndex, playerName: playerName, model: Settings.current.currentAIModel), existing.instructVersion >= AIConfig.minimumInstructVersion {
-                    cached = existing
-                    results = existing.text
-                    state.updatingAI = false
-                    (_, model) = AIClient.shared.models.first(where: {$0.0 == existing.model}) ?? ("" , "")
-                } else {
-                    cached = nil
-                    // Wait for state to settle down
-                    if AIClient.apiKey.trim() == "" {
-                        status = "No API Key found!"
-                    } else {
-                        try await Task.sleep(for: .milliseconds(500))
-                        if let payload = await AIIntegration.shared.buildPayload(state: state, traveller: traveller, deal: state.deal) {
-                            let (text, success) = try await AIIntegration.shared.analyseBoard(payload)
-                            results = text
-                            if success {
-                                (_, model) = AIClient.shared.models.first(where: {$0.0 == Settings.current.currentAIModel}) ?? ("" , "")
-                                if let existing = Scorecard.current.aiAnalysis(boardIndex: traveller.boardIndex, playerName: playerName, model: Settings.current.currentAIModel) {
-                                    existing.model = Settings.current.currentAIModel
-                                    existing.instructVersion = AIIntegration.shared.instructVersion
-                                    existing.text = text
-                                    existing.save()
-                                } else {
-                                    let new = AIAnalysisViewModel(scorecard: Scorecard.current.scorecard!, boardIndex: traveller.boardIndex, playerName: playerName, clientId: Settings.current.currentAIClientId.rawValue, model: Settings.current.currentAIModel, instructVersion: AIIntegration.shared.instructVersion, text: text)
-                                    new.insert()
-                                }
-                            } else {
-                                fatalError("Unable to build payload")
-                            }
-                        }
-                    }
-                    state.updatingAI = false
-                }
-            } catch {
-                // TODO Should probably trap this
-                state.updatingAI = false
+            if !noTask {
+                await (state, results, cached, model, status) = AIAnalysisView.updateState(state: state, traveller: traveller, playerName: playerName, sitting: state.sitting)
             }
         }
+    }
+    
+    static func updateState(state: HandState, traveller: TravellerViewModel, playerName: String, sitting: Seat, alwaysReturnCached: Bool = false) async -> (HandState, String?, AIAnalysisViewModel?, String, String) {
+        var results: String? = nil
+        var cached: AIAnalysisViewModel? = nil
+        var model: String = ""
+        var status: String = "Analysing..."
+        
+        state.inAIAnalysis = true
+        do {
+            state.updatingAI = true
+            results = nil
+            if let existing = Scorecard.current.aiAnalysis(boardIndex: traveller.boardIndex, playerName: playerName, model: Settings.current.currentAIModel), existing.instructVersion >= AIConfig.minimumInstructVersion {
+                cached = existing
+                results = existing.text
+                state.updatingAI = false
+                (_, model) = AIClient.shared.models.first(where: {$0.0 == existing.model}) ?? ("" , "")
+            } else {
+                cached = nil
+                // Wait for state to settle down
+                if AIClient.apiKey.trim() == "" {
+                    status = "No API Key found!"
+                } else {
+                    try await Task.sleep(for: .milliseconds(500))
+                    if let payload = await AIIntegration.shared.buildPayload(state: state, traveller: traveller, deal: state.deal, playerName: playerName, sitting: sitting) {
+                        let (text, success) = try await AIIntegration.shared.analyseBoard(payload)
+                        results = text
+                        if success {
+                            (_, model) = AIClient.shared.models.first(where: {$0.0 == Settings.current.currentAIModel}) ?? ("" , "")
+                            if let existing = Scorecard.current.aiAnalysis(boardIndex: traveller.boardIndex, playerName: playerName, model: Settings.current.currentAIModel) {
+                                existing.model = Settings.current.currentAIModel
+                                existing.instructVersion = AIIntegration.shared.instructVersion
+                                existing.text = text
+                                existing.save()
+                                if alwaysReturnCached {
+                                    cached = existing
+                                }
+                            } else {
+                                let new = AIAnalysisViewModel(scorecard: Scorecard.current.scorecard!, boardIndex: traveller.boardIndex, playerName: playerName, clientId: Settings.current.currentAIClientId.rawValue, model: Settings.current.currentAIModel, instructVersion: AIIntegration.shared.instructVersion, text: text)
+                                new.insert()
+                                if alwaysReturnCached {
+                                    cached = new
+                                }
+                            }
+                        } else {
+                            fatalError("Unable to build payload")
+                        }
+                    }
+                }
+                state.updatingAI = false
+            }
+        } catch {
+            // TODO Should probably trap this
+            state.updatingAI = false
+        }
+        return (state, results, cached, model, status)
     }
 }
 

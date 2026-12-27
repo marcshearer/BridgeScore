@@ -421,9 +421,9 @@ struct BiddingViewer : View {
                                 bids.reset()
                             }
                         } label: {
-                            Text("Edit auction")
+                            Text("Edit Auction")
                         }
-                        .font(defaultFont)
+                        .font(mediumFont)
                         .underline()
                         .minimumScaleFactor(0.6)
                         .foregroundColor(Palette.handTable.themeText)
@@ -505,26 +505,12 @@ struct BiddingViewerBids: View {
     }
     
     var body: some View {
-        ScrollView(showsIndicators: false) {
-            GeometryReader { geometry in
-                VStack(spacing: 4) {
-                    let width = (geometry.size.width - 6) / 4
-                    ForEach(0...(bids.count / 4), id: \.self) { row in
-                        HStack(spacing: 2) {
-                            ForEach(0...3, id: \.self) { column in
-                                let index = (row * 4) + column
-                                BidButton(state: state, bids: bids, focusedField: _focusedField, index: index, bidLevel: $bidLevel, width: width)
-                            }
-                        }
-                        .frame(height: height)
-                    }
-                }
-                .background {
-                    if !state.inDoubleDummy && !state.inAIAnalysis {
-                        KeyInterceptor(ignoreKeys: otherFocused) { key in
-                            bids.set(selected: processKey(key: key, index: bids.selected ?? bids.count))
-                        }
-                    }
+        HStack(spacing: 0) {
+            if state.inAIAnalysis {
+                content()
+            } else {
+                ScrollView(showsIndicators: false) {
+                    content()
                 }
             }
         }
@@ -534,6 +520,30 @@ struct BiddingViewerBids: View {
             bids.set(selected: bids.count)
         }
         .palette(.handTable)
+    }
+    
+    func content() -> some View {
+        GeometryReader { geometry in
+            VStack(spacing: 4) {
+                let width = (geometry.size.width - 6) / 4
+                ForEach(0...(bids.count / 4), id: \.self) { row in
+                    HStack(spacing: 2) {
+                        ForEach(0...3, id: \.self) { column in
+                            let index = (row * 4) + column
+                            BidButton(state: state, bids: bids, focusedField: _focusedField, index: index, bidLevel: $bidLevel, width: width)
+                        }
+                    }
+                    .frame(height: height)
+                }
+            }
+        }
+        .background {
+            if !state.inDoubleDummy && !state.inAIAnalysis {
+                KeyInterceptor(ignoreKeys: otherFocused) { key in
+                    bids.set(selected: processKey(key: key, index: bids.selected ?? bids.count))
+                }
+            }
+        }
     }
     
     func processKey(key: UIKey, index: Int) -> Int {

@@ -9,7 +9,7 @@
 import UIKit
 import DDSKit
 
-class Card : CustomStringConvertible, CustomDebugStringConvertible, Hashable {
+public class Card : CustomStringConvertible, CustomDebugStringConvertible, Hashable {
        
     // A simple class to hold details about a card - i.e. its rank and suit and allow that to be manipulated
     
@@ -22,15 +22,15 @@ class Card : CustomStringConvertible, CustomDebugStringConvertible, Hashable {
         self.suit = suit
     }
     
-    var description: String {
+    public var description: String {
         return self.string
     }
     
-    var debugDescription: String {
+    public var debugDescription: String {
         return self.string
     }
     
-    static func == (lhs: Card, rhs: Card) -> Bool {
+    public static func == (lhs: Card, rhs: Card) -> Bool {
         lhs.suit == rhs.suit && lhs.rank == rhs.rank
     }
     
@@ -39,7 +39,7 @@ class Card : CustomStringConvertible, CustomDebugStringConvertible, Hashable {
         hasher.combine(self.rank)
     }
     
-    convenience init(string: String) {
+    public convenience init(string: String) {
         if string.count >= 2 {
             if "SHDC".contains(string.left(1)) {
                 self.init(rankString: string.right(string.count - 1), suitString: string.left(1))
@@ -51,8 +51,9 @@ class Card : CustomStringConvertible, CustomDebugStringConvertible, Hashable {
         }
     }
     
-    convenience init(rankString: String, suitString: String) {
+    public convenience init(rankString: String, suitString: String) {
         let rankList = "23456789TJQKA"
+        let rankString = rankString.replacingOccurrences(of: "10", with: "T")
         var rank: Int
         if let index = rankList.firstIndex(of: Character(rankString)) {
             rank = rankList.distance(from: rankList.startIndex, to: index) + 1
@@ -63,17 +64,17 @@ class Card : CustomStringConvertible, CustomDebugStringConvertible, Hashable {
         self.init(rank: rank, suit: suit)
     }
     
-    init(fromNumber: Int) {
+    public init(fromNumber: Int) {
         self.fromNumber(fromNumber)
     }
 
-    func fromNumber(_ cardNumber: Int) {
+    public func fromNumber(_ cardNumber: Int) {
         // Convert a card number (1-52) into card
         self.rank = Int((cardNumber - 1) / 4) + 1
         self.suit = Suit(rawValue: Int((cardNumber - 1) % 4) + 1)
     }
     
-    func toNumber() -> Int {
+    public func toNumber() -> Int {
         return ((self.rank - 1) * 4) + self.suit.rawValue
     }
     

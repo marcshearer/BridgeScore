@@ -9,6 +9,7 @@
 import SwiftUI
 
 struct InputToggle : View {
+    @Environment(\.isEnabled) private var isEnabled
     
     var title: String?
     var text: String?
@@ -40,13 +41,13 @@ struct InputToggle : View {
                     HStack {
                         Spacer().frame(width: 8)
                         Text(title ?? "")
-                            .foregroundColor(disabled ? Palette.background.faintText : Palette.background.text)
-                        Spacer()
+                            .foregroundColor(disabled || !isEnabled ? Palette.background.faintText : Palette.background.text)
+                        Spacer(minLength: 0)
                     }
                     .frame(width: inlineTitleWidth)
                     Spacer().frame(width: 12)
                 }
-                Spacer()
+                Spacer(minLength: 0)
                 UndoWrapper(field) { field in
                     Toggle("", isOn: Binding(
                         get: { self.field.wrappedValue },
@@ -68,9 +69,10 @@ struct InputToggle : View {
             .if(width != nil) { view in
                 view.frame(width: width! + (inlineTitle ? inlineTitleWidth + 12 : 0) + (labelWidth != nil ? labelWidth! + 55 : 0) + leadingSpace)
             }
-            Spacer()
+            Spacer(minLength: 0)
         }
         .frame(height: self.height + self.topSpace + (title == nil || inlineTitle ? 0 : 30) + 16)
         .disabled(disabled)
+        .palette(.clear, isEnabled ? .normal : .faint)
     }
 }

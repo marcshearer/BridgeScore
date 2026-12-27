@@ -170,6 +170,7 @@ struct ScorecardInputView: View {
     @State private var importPbnScorecard = false
     @State private var importUsebioScorecard = false
     @State private var shareScorecard = false
+    @State private var exportScorecard = false
     @State private var showRankings = false
     @State private var disableBanner = false
     @State private var handViewer = false

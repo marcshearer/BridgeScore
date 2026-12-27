@@ -1917,7 +1917,7 @@ class TravellerSummary: Equatable, Identifiable, Hashable {
     let sitting: Seat
     let contract: Contract
     let declarer: Seat
-    var lead: String
+    var lead: Card
     let made: Int
     let tricksMade: Int
     let nsPoints: Int
@@ -1945,10 +1945,7 @@ class TravellerSummary: Equatable, Identifiable, Hashable {
     }
     
     public var leadString: AttributedString {
-        let suitString = lead.right(1)
-        let suit = Suit(string: suitString)
-        let card = lead == "" ? "" : (lead.left(lead.count - 1) + suit.contrast)
-        return AttributedString(card, color: suit.color)
+        return lead.colorString
     }
     
     public var madeString: String {
@@ -2023,10 +2020,7 @@ class TravellerExtension: TravellerViewModel {
     }
     
     var leadString: AttributedString {
-        let suitString = lead.right(1)
-        let suit = Suit(string: suitString)
-        let card = lead == "" ? "" : (lead.left(lead.count - 1) + suit.contrast)
-        return AttributedString(card, color: suit.color)
+        lead.colorString
     }
     
     public var tricksMadeString: String {

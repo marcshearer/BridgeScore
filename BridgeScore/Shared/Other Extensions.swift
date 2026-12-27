@@ -322,7 +322,7 @@ extension NSAttributedString {
     }
     
     convenience init(markdown string: String, font: UIFont? = nil, bigFont: UIFont? = nil, color: UIColor? = nil, underlineColor: UIColor? = nil, map: [String: [MarkdownAttributeType]]? = nil) {
-        let font = font ?? UIFont.systemFont(ofSize: 17)
+        // let font = font ?? UIFont.systemFont(ofSize: 17)
         let map: [String: [MarkdownAttributeType]] = map ??
                 ["@*/": [.color, .bold, .italic],
                  "**" : [.bold],
@@ -334,7 +334,8 @@ extension NSAttributedString {
                  "^^" : [.color, .bold, .big],
                  "__" : [.underline]]
         
-        let pointSize = font.fontDescriptor.pointSize
+        let pointSize = font?.fontDescriptor.pointSize ?? 17
+        let baseFont = font ?? UIFont.systemFont(ofSize: 17)
         let bigPointSize = bigFont?.fontDescriptor.pointSize ?? 24
         let color = color ?? UIColor.red
         let tokens = Array(map.keys)
@@ -350,7 +351,7 @@ extension NSAttributedString {
                 size = bigPointSize
             }
             if attributeTypes.contains(.bold) && attributeTypes.contains(.italic) {
-                attributeDict[NSAttributedString.Key.font] = UIFont(descriptor: font.fontDescriptor.withSymbolicTraits([.traitItalic, .traitBold])! , size: size)
+                attributeDict[NSAttributedString.Key.font] = UIFont(descriptor: baseFont.fontDescriptor.withSymbolicTraits([.traitItalic, .traitBold])! , size: size)
             } else if attributeTypes.contains(.bold) {
                 attributeDict[NSAttributedString.Key.font] = UIFont.systemFont(ofSize: size, weight: .bold)
             } else if attributeTypes.contains(.italic) {
@@ -372,7 +373,7 @@ extension NSAttributedString {
             
             attributes.append(attributeDict)
         }
-        self.init(attributedString: NSAttributedString.replace(in: string, tokens: tokens, with: attributes))
+        self.init(attributedString: NSAttributedString.replace(in: string, font: font, tokens: tokens, with: attributes))
     }
     
     convenience init(imageName: String, color: UIColor? = nil) {
@@ -386,15 +387,16 @@ extension NSAttributedString {
         self.init(attributedString: imageString)
     }
     
-    private static func replace(in string: String, tokens: [String], with attributes: [[NSAttributedString.Key : Any]], level: Int = 0) -> NSAttributedString {
+    private static func replace(in string: String, font: UIFont? = nil, tokens: [String], with attributes: [[NSAttributedString.Key : Any]], level: Int = 0) -> NSAttributedString {
         var result = NSAttributedString()
         let part = string.components(separatedBy: tokens[level])
+        let defaultAttributes: [NSAttributedString.Key:Any] = (font == nil ? [:] : [NSAttributedString.Key.font: UIFont.systemFont(ofSize: font!.fontDescriptor.pointSize)])
         for (index, substring) in part.enumerated() {
             if index % 2 == 0 {
                 if level == tokens.count - 1 {
-                    result = result + NSAttributedString(substring)
+                    result = result + NSAttributedString(string: substring, attributes: defaultAttributes)
                 } else {
-                    result = result + replace(in: substring, tokens: tokens, with: attributes, level: level + 1)
+                    result = result + replace(in: substring, font: font, tokens: tokens, with: attributes, level: level + 1)
                 }
             } else {
                 result = result + NSAttributedString(string: substring, attributes: attributes[level])
