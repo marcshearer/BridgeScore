@@ -64,8 +64,8 @@ import CoreData
                 self.section != mo.section ||
                 self.lead != mo.leadCard ||
                 self.playData != mo.playData ||
-                self.biddingRejected == mo.biddingRejected ||
-                self.playRejected == mo.playRejected {
+                self.biddingRejected != mo.biddingRejected ||
+                self.playRejected != mo.playRejected {
                     result = true
             }
         } else {
@@ -123,7 +123,7 @@ import CoreData
             mo.nsXImps = nsXImps
             mo.rankingNumber = rankingNumber
             mo.section = section
-            mo.leadCard = lead
+            mo.lead = lead.characters
             mo.playData = playData
             mo.biddingRejected = biddingRejected
             mo.playRejected = playRejected

@@ -50,7 +50,7 @@ public class TravellerMO: NSManagedObject, ManagedObject, Identifiable {
     
     public var leadCard: Card {
         get { Card(string: lead) }
-        set { lead = newValue.string}
+        set { lead = newValue.characters}
     }
     
     public var declarer: Seat {
