@@ -116,6 +116,7 @@ struct AIAnalysisView : View {
         do {
             state.updatingAI = true
             results = nil
+            let playerName = (perspective == .wholeField ? "" : playerName)
             if let existing = Scorecard.current.aiAnalysis(boardIndex: traveller.boardIndex, perspective: perspective, playerName: playerName, model: Settings.current.currentAIModel), existing.instructVersion >= AIConfig.minimumInstructVersion {
                 cached = existing
                 results = existing.text

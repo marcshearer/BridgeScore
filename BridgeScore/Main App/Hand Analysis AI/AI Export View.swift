@@ -7,6 +7,13 @@
 
 import SwiftUI
 
+enum AIExportPageType {
+    case only
+    case first
+    case continuation
+}
+
+
 struct AIBoardPdfSheetView : View {
     var width: CGFloat
     var height: CGFloat
@@ -16,6 +23,7 @@ struct AIBoardPdfSheetView : View {
     var bids: Auction
     var perspective: AIPerspective
     var playerName: String
+    var pageType: AIExportPageType = .only
     @State var aiAnalysis: AIAnalysisViewModel? = nil
     @State var model: String = ""
     
@@ -37,7 +45,8 @@ struct AIBoardPdfSheetView : View {
                 Spacer()
                 HStack {
                     if perspective == .wholeField {
-                        Text("\(scorecard.desc) - \(scorecard.date.toString(format: "dd MMMM yyyy", localized: false))  ")
+                        let format = scorecard.desc.count > 25 ? "dd/MM/YYYY" : "dd MMMM yyyy"
+                        Text("\(scorecard.desc) - \(scorecard.date.toString(format: format, localized: false))")
                     }
                     Text("Board: \(board.boardNumberText)")
                     if perspective != .wholeField {
@@ -48,27 +57,32 @@ struct AIBoardPdfSheetView : View {
                         Text("\(scoreType.prefix(score: score))\(score.toString(places: min(1, scoreType.places)))\(scoreType.suffix)")
                     }
                 }
+                .minimumScaleFactor(0.5)
+                .lineLimit(1)
                 .frame(width: 700)
                 Spacer()
             }
             .font(defaultFont).bold()
             Spacer().frame(height: 20)
             
-            HStack {
-                Spacer()
-                HandViewer(state: state, board: Binding.constant(board), traveller: Binding.constant(traveller), bids: bids, sitting: Binding.constant(sitting), rotated: Binding.constant(0), stopEdit: Binding.constant(false), editBidding: Binding.constant(false), canEditBidding: Binding.constant(false), analyseDD: Binding.constant(false), allowDDAnalysis: Binding.constant(false), showOptimal: true)
-                    .frame(width: 700, height: 700)
-                Spacer()
+            if pageType != .continuation {
+                HStack {
+                    Spacer()
+                    HandViewer(state: state, board: Binding.constant(board), traveller: Binding.constant(traveller), bids: bids, sitting: Binding.constant(sitting), rotated: Binding.constant(0), stopEdit: Binding.constant(false), editBidding: Binding.constant(false), canEditBidding: Binding.constant(false), analyseDD: Binding.constant(false), allowDDAnalysis: Binding.constant(false), showOptimal: true)
+                        .frame(width: 700, height: 700)
+                    Spacer()
+                }
+                Spacer().frame(height: 30)
             }
             
-            Spacer().frame(height: 30)
+            Spacer(minLength: 0).frame(minHeight: 0, maxHeight: 10)
             HStack {
                 Spacer()
                 VStack(spacing: 0) {
                     HStack {
                         Spacer().frame(minWidth: 30, maxWidth: 50)
                         Spacer().frame(width: 10)
-                        Text("Travellers")
+                        Text("Travellers" + (pageType == .continuation ? " Continued" : ""))
                     }
                     .font(defaultFont).bold()
                     Spacer().frame(height: 20)
@@ -123,7 +137,7 @@ struct AIBoardPdfSheetView : View {
                 Spacer()
             }
 
-            if let aiAnalysis {
+            if let aiAnalysis, pageType != .first {
                 Spacer().frame(height: 30)
                 HStack {
                     Spacer().frame(minWidth: 30, maxWidth: 50)

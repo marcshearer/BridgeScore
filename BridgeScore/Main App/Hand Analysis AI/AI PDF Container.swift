@@ -50,13 +50,18 @@ class PDFExport {
                         
                         (state, _, cached, model, _) = await AIAnalysisView.updateState(state: state, traveller: traveller, perspective: perspective, playerName: playerName, sitting: sitting, alwaysReturnCached: true)
                         
-                        let pageView = AIBoardPdfSheetView(width: width, height: height, state: state, board: board, traveller: TravellerExtension(scorecard: Scorecard.current.scorecard!, traveller: traveller), bids: auction, perspective: perspective, playerName: playerName, aiAnalysis: cached, model: model, travellers: travellers, summaryList: summaryList)
-                        
-                        let renderer = ImageRenderer(content: pageView)
-                        renderer.render { _, context in
-                            pdf.beginPDFPage(nil)
-                            context(pdf)
-                            pdf.endPDFPage()
+                        let pages = (summaryList.count > 20 ? 2 : 1)
+                        for page in 1...pages {
+                            let pageType: AIExportPageType = (pages == 1 ? .only : (page == 1 ? .first : .continuation))
+                            let summaryList = (pages == 0 ? summaryList : (page == 1 ? Array(summaryList.prefix(20)) : Array(summaryList.prefix(summaryList.count - 20))))
+                            let pageView = AIBoardPdfSheetView(width: width, height: height, state: state, board: board, traveller: TravellerExtension(scorecard: Scorecard.current.scorecard!, traveller: traveller), bids: auction, perspective: perspective, playerName: playerName, pageType: pageType, aiAnalysis: cached, model: model, travellers: travellers, summaryList: summaryList)
+                            
+                            let renderer = ImageRenderer(content: pageView)
+                            renderer.render { _, context in
+                                pdf.beginPDFPage(nil)
+                                context(pdf)
+                                pdf.endPDFPage()
+                            }
                         }
                     }
                 }
