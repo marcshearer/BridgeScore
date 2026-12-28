@@ -17,13 +17,13 @@ import SwiftUI
         aiClient = AIClient.shared
     }
     
-    func analyseBoard(_ payload: String, model: String? = nil) async throws -> (String, Bool) {
-        try await aiClient.analyseBoard(payload, model: model)
+    func analyseBoard(_ payload: String, model: String? = nil, perspective: AIPerspective) async throws -> (String, Bool) {
+        try await aiClient.analyseBoard(payload, model: model, perspective: perspective)
     }
         
     var instructVersion: Int { aiClient.instructVersion }
     
-    func buildPayload(state: HandState, traveller: TravellerViewModel, deal: Deal, playerName: String, sitting: Seat) async -> String? {
+    func buildPayload(state: HandState, traveller: TravellerViewModel, deal: Deal, perspective: AIPerspective, playerName: String, sitting: Seat) async -> String? {
         // Assumes that scorecard is loaded in Scorecard.current
         var payloadJSON: String?
         var payload = BoardAnalysisPayload()
@@ -68,68 +68,90 @@ import SwiftUI
             
             payload.makeableTricks = makeableTricks(board: board)
             
-            // Bidding if available
-            let playData = traveller.playData
-            let auction = Auction(playData: playData, sitting: sitting, dealer: board.dealer)
-            if !auction.isEmpty {
-                payload.auction = []
-                var toBid = board.dealer
-                for index in 1...auction.count {
-                    let (bid, _, _) = auction.element(index)
-                    if let bid {
-                        if bid.level == .blank && bid.double != .undoubled {
-                            payload.auction!.append(AuctionBid(seat: player(seat: toBid, mySeat: sitting), bid: bid.double.characters))
-                        } else if bid.level != .blank {
-                            payload.auction!.append(AuctionBid(seat: player(seat: toBid, mySeat: sitting), bid: "\(bid.compactCharacters)"))
-                        } else {
-                            payload.auction!.append(AuctionBid(seat: player(seat: toBid, mySeat: sitting), bid: "Pass"))
+            if perspective != .wholeField {
+                
+                // Bidding if available
+                let playData = traveller.playData
+                let auction = Auction(playData: playData, sitting: sitting, dealer: board.dealer)
+                if !auction.isEmpty {
+                    payload.auction = []
+                    var toBid = board.dealer
+                    for index in 1...auction.count {
+                        let (bid, _, _) = auction.element(index)
+                        if let bid {
+                            if bid.level == .blank && bid.double != .undoubled {
+                                payload.auction!.append(AuctionBid(seat: player(seat: toBid, mySeat: sitting), bid: bid.double.characters))
+                            } else if bid.level != .blank {
+                                payload.auction!.append(AuctionBid(seat: player(seat: toBid, mySeat: sitting), bid: "\(bid.compactCharacters)"))
+                            } else {
+                                payload.auction!.append(AuctionBid(seat: player(seat: toBid, mySeat: sitting), bid: "Pass"))
+                            }
                         }
+                        toBid = toBid.offset(by: 1)
                     }
-                    toBid = toBid.offset(by: 1)
                 }
-            }
-            
-            // Play if available
-            let tricks = HandState.constructTricks(playData: playData, declarer: traveller.declarer, trumps: traveller.contract.suit)
-            if tricks.count > 0 {
-                payload.playData = []
-                for trick in tricks {
-                    var cards: [PlayCard] = []
-                    for (index, card) in trick.cards.enumerated() {
-                        cards.append(PlayCard(seat: player(seat: trick.onLead.offset(by: index), mySeat: sitting), card: card.characters))
+                
+                // Play if available
+                let tricks = HandState.constructTricks(playData: playData, declarer: traveller.declarer, trumps: traveller.contract.suit)
+                if tricks.count > 0 {
+                    payload.playData = []
+                    for trick in tricks {
+                        var cards: [PlayCard] = []
+                        for (index, card) in trick.cards.enumerated() {
+                            cards.append(PlayCard(seat: player(seat: trick.onLead.offset(by: index), mySeat: sitting), card: card.characters))
+                        }
+                        payload.playData?.append(PlayTrick(trick: "Trick \(trick.trickNumber)", cards: cards, wonBy: player(seat: trick.winner, mySeat: sitting)))
                     }
-                    payload.playData?.append(PlayTrick(trick: "Trick \(trick.trickNumber)", cards: cards, wonBy: player(seat: trick.winner, mySeat: sitting)))
                 }
             }
             
             let encoder = JSONEncoder()
             encoder.outputFormatting = [.sortedKeys]
             if let payloadData = try? encoder.encode(payload) {
-                payloadJSON = String(data: payloadData, encoding: .utf8) ?? "{}"
+                if var json = try JSONSerialization.jsonObject(with: payloadData) as? [String: Any] {
+                    if perspective == .wholeField {
+                        json.removeValue(forKey: "mySeat")
+                        json.removeValue(forKey: "myRole")
+                        if var travellers = json["travellers"] as? [[String: Any]] {
+                            for i in travellers.indices {
+                                travellers[i].removeValue(forKey: "isCurrentPair")
+                            }
+                            json["travellers"] = travellers
+                        }
+                    }
+                    if let payloadData = try? JSONSerialization.data(withJSONObject: json, options: [.sortedKeys]) {
+                        payloadJSON = String(data: payloadData, encoding: .utf8) ?? "{}"
+                    }
+                }
             }
+            
         } catch {
             MessageBox.shared.show("Unable to calculate tricks for leads from Double Dummy")
         }
         return payloadJSON
-    }
-    
-    func player(seat: Seat, mySeat: Seat) -> String {
-        var seatPlayer: String
-        switch seat {
-        case mySeat:
-            if mySeat == .unknown {
-                seatPlayer = ""
+        
+        func player(seat: Seat, mySeat: Seat) -> String {
+            if perspective == .wholeField {
+                return seat.short
             } else {
-                seatPlayer = "You"
+                var seatPlayer: String
+                switch seat {
+                case mySeat:
+                    if mySeat == .unknown {
+                        seatPlayer = ""
+                    } else {
+                        seatPlayer = "You"
+                    }
+                case mySeat.partner:
+                    seatPlayer = "Partner"
+                case mySeat.leftOpponent, mySeat.rightOpponent:
+                    seatPlayer = "Opponent"
+                default:
+                    seatPlayer = ""
+                }
+                return "\(seat.short) (\(seatPlayer))"
             }
-        case mySeat.partner:
-            seatPlayer = "Partner"
-        case mySeat.leftOpponent, mySeat.rightOpponent:
-            seatPlayer = "Opponent"
-        default:
-            seatPlayer = ""
         }
-        return "\(seat.short) (\(seatPlayer))"
     }
     
     func makeableTricks(board: BoardViewModel) -> [String : [String : Int]]? {

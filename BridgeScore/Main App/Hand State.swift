@@ -25,7 +25,7 @@ import DDSKit
     var tricksMade: Int = 0
     
     // AI analysis
-    var inAIAnalysis = false
+    var aiPerspective: AIPerspective? = nil
     var updatingAI = false
     
     // Double dummy
@@ -98,7 +98,7 @@ import DDSKit
     func update(from traveller: TravellerViewModel) {
         // Sets values outside double dummy
         inDoubleDummy = false
-        inAIAnalysis = false
+        aiPerspective = nil
         contract = traveller.contract
         declarer = traveller.declarer
         tricksMade = traveller.tricksMade

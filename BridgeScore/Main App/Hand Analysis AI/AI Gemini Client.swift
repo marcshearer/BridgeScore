@@ -13,7 +13,9 @@ import SwiftUI
     
     public var providerName: String { "Gemini (\(model))" }
     public var clientId: AIClientId { AIClientId.gemini }
-    public var models: [(String, String)] = [("gemini-helium", "Helium"), ("gemini-3.8-flash", "Flash"), ("gemini-3.5-flash-lite", "Flash Lite")]
+    public var models: [(String, String)] = [("gemini-helium",          "Helium"),
+                                             ("gemini-3.8-flash",       "Flash"),
+                                             ("gemini-3.5-flash-lite",  "Flash Lite")]
     
     private let host: String = "generativelanguage.googleapis.com"
     private let modelPrefix: String = "/v1beta/models/"
@@ -30,7 +32,7 @@ import SwiftUI
         return components.url!
     }
         
-    func analyseBoard(_ payload: String, model: String? = nil) async throws -> (String, Bool) {
+    func analyseBoard(_ payload: String, model: String? = nil, perspective: AIPerspective) async throws -> (String, Bool) {
         if let model {
             self.model = model
         }
@@ -41,7 +43,7 @@ import SwiftUI
         
         let requestBody: [String: Any] = [
             "system_instruction": [
-                "parts": [["text": AIConfig.instructions]]
+                "parts": [["text": perspective.instructions]]
             ],
             "contents": [
                 [

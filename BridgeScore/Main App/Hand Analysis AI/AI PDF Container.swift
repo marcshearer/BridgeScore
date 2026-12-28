@@ -10,7 +10,7 @@ import UniformTypeIdentifiers
 
 class PDFExport {
     
-    @MainActor @discardableResult static func exportSessionPDF(filename: String, playerName: String, includeAll: Bool = true, includeBelow: Int = 0) async -> URL? {
+    @MainActor @discardableResult static func exportSessionPDF(filename: String, perspective: AIPerspective, playerName: String = "", includeAll: Bool = true, includeBelow: Int = 0) async -> URL? {
         let url = FileManager.default.temporaryDirectory.appendingPathComponent(filename)
         var state = HandState()
         var cached: AIAnalysisViewModel? = nil
@@ -28,7 +28,17 @@ class PDFExport {
         if let pdf = CGContext(url as CFURL, mediaBox: &pageRect, nil) {
             
             for (boardIndex, board) in Scorecard.current.boards.sorted(by: {$0.0 < $1.0}) {
-                if let (_, traveller, sitting) = Scorecard.getBoardTraveller(for: playerName, boardIndex: boardIndex) {
+                var traveller: TravellerViewModel?
+                var sitting: Seat?
+                if perspective == .personal {
+                    (_, traveller, sitting) = Scorecard.getBoardTraveller(for: playerName, boardIndex: boardIndex) ?? (nil, nil, nil)
+                } else {
+                    // Whole field - any traveller - sitting south
+                    traveller = Scorecard.current.travellerList.first(where: ({$0.boardIndex == boardIndex}))
+                    sitting = .south
+                }
+                
+                if let traveller, let sitting {
                     let scorecard = Scorecard.current.scorecard!
                     let score = sitting.pair == .ns ? traveller.nsScore : scorecard.type.invertScore(score: traveller.nsScore)
                     if includeAll || score < Float(includeBelow) {
@@ -38,9 +48,9 @@ class PDFExport {
                         let summaryList = buildSummary(board: board, myTraveller: traveller, travellers: travellers)
                         let auction = Auction(playData: traveller.playData, sitting: sitting, dealer: board.dealer)
                         
-                        (state, _, cached, model, _) = await AIAnalysisView.updateState(state: state, traveller: traveller, playerName: playerName, sitting: sitting, alwaysReturnCached: true)
+                        (state, _, cached, model, _) = await AIAnalysisView.updateState(state: state, traveller: traveller, perspective: perspective, playerName: playerName, sitting: sitting, alwaysReturnCached: true)
                         
-                        let pageView = AIBoardPdfSheetView(width: width, height: height, state: state, board: board, traveller: TravellerExtension(scorecard: Scorecard.current.scorecard!, traveller: traveller), bids: auction, playerName: playerName, aiAnalysis: cached, model: model, travellers: travellers, summaryList: summaryList)
+                        let pageView = AIBoardPdfSheetView(width: width, height: height, state: state, board: board, traveller: TravellerExtension(scorecard: Scorecard.current.scorecard!, traveller: traveller), bids: auction, perspective: perspective, playerName: playerName, aiAnalysis: cached, model: model, travellers: travellers, summaryList: summaryList)
                         
                         let renderer = ImageRenderer(content: pageView)
                         renderer.render { _, context in

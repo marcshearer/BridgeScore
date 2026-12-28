@@ -13,7 +13,8 @@ import SwiftUI
     
     public var providerName: String { "Claude (\(model))" }
     public var clientId: AIClientId { AIClientId.claude }
-    public let models: [(String,String)] = [("claude-sonnet-4-6", "Sonnet"), ("claude-haiku-4-5-20251001", "Haiku")]
+    public let models: [(String,String)] = [("claude-sonnet-4-6",           "Sonnet"),
+                                            ("claude-haiku-4-5-20251001",   "Haiku")]
     
     private let host: String = "api.anthropic.com"
     private let modelPrefix: String = "/v1/messages"
@@ -29,7 +30,7 @@ import SwiftUI
         return components.url!
     }
     
-    func analyseBoard(_ payload: String, model: String? = nil) async throws -> (String, Bool) {
+    func analyseBoard(_ payload: String, model: String? = nil, perspective: AIPerspective) async throws -> (String, Bool) {
         if let model {
             self.model = model
         }
@@ -42,7 +43,7 @@ import SwiftUI
             "model": model ?? self.model,
             "max_tokens": 1024, // Required field in Claude's API
             "temperature": 0.2,
-            "system": AIConfig.instructions,
+            "system": perspective.instructions,
             "messages": [
                 [
                     "role": "user",

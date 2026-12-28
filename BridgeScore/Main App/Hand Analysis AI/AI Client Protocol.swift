@@ -14,12 +14,12 @@ protocol AIClientProtocol {
     var instructVersion: Int { get }
     var models: [(String, String)] { get } // (id, name)
     
-    func analyseBoard(_ payload: String, model: String?) async throws -> (String, Bool)
+    func analyseBoard(_ payload: String, model: String?, perspective: AIPerspective) async throws -> (String, Bool)
 }
 
 extension AIClientProtocol {
-    func analyseBoard(_ payload: String) async throws -> (String, Bool) {
-        try await analyseBoard(payload, model: nil)
+    func analyseBoard(_ payload: String, perspective: AIPerspective) async throws -> (String, Bool) {
+        try await analyseBoard(payload, model: nil, perspective: perspective)
     }
 }
 
@@ -33,6 +33,9 @@ extension AIClientProtocol {
             AIClaudeClient.shared
         case .openAI:
             AIOpenAIClient.shared
+        case .muse:
+            AIMuseClient.shared
+
         }
     }
     
@@ -46,4 +49,5 @@ enum AIClientId: String, CaseIterable {
     case gemini = "Gemini"
     case claude = "Claude"
     case openAI = "Open AI"
+    case muse = "Muse"
 }

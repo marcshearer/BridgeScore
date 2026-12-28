@@ -317,13 +317,13 @@ struct AnalysisViewer: View {
         
         var body: some View {
             AnalysisRightHandView(isVisible: $isVisible, hideBanner: false, frame: frames.frame, bannerFrame: frames.bannerFrame) {
-                AIAnalysisView(state: state, traveller: $traveller, playerName: $playerName) {
+                AIAnalysisView(state: state, traveller: $traveller, playerName: $playerName, perspective: .personal) {
                     isVisible = false
                     Utility.executeAfter(delay: 1) {
                         // Wait for dismiss animation to complete
                         withAnimation(.easeInOut(duration: 0.5)) {
                             aiAnalysis = false
-                            state.inAIAnalysis = false
+                            state.aiPerspective = nil
                         }
                     }
                 }

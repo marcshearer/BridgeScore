@@ -73,6 +73,7 @@
 		B23A380330DE349900CEB323 /* Key Chain.swift in Sources */ = {isa = PBXBuildFile; fileRef = B23A380130DE349600CEB323 /* Key Chain.swift */; };
 		B23A380630DFA32C00CEB323 /* AI Export View.swift in Sources */ = {isa = PBXBuildFile; fileRef = B23A380530DFA32500CEB323 /* AI Export View.swift */; };
 		B23A380830DFA4F100CEB323 /* AI PDF Container.swift in Sources */ = {isa = PBXBuildFile; fileRef = B23A380730DFA4E900CEB323 /* AI PDF Container.swift */; };
+		B23A380A30E1A12800CEB323 /* AI Muse Client.swift in Sources */ = {isa = PBXBuildFile; fileRef = B23A380930E1A12100CEB323 /* AI Muse Client.swift */; };
 		B23ADBEE27B1CC68001B6B38 /* Notes.txt in Resources */ = {isa = PBXBuildFile; fileRef = B23ADBED27B1CC68001B6B38 /* Notes.txt */; };
 		B23ADBF227B25356001B6B38 /* List Tile View.swift in Sources */ = {isa = PBXBuildFile; fileRef = B23ADBF127B25356001B6B38 /* List Tile View.swift */; };
 		B23ADBF427B28D68001B6B38 /* Local Authentication.swift in Sources */ = {isa = PBXBuildFile; fileRef = B23ADBF327B28D68001B6B38 /* Local Authentication.swift */; };
@@ -313,6 +314,8 @@
 		B23A380430DE355C00CEB323 /* BridgeScore Version 8.xcdatamodel */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcdatamodel; path = "BridgeScore Version 8.xcdatamodel"; sourceTree = "<group>"; };
 		B23A380530DFA32500CEB323 /* AI Export View.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AI Export View.swift"; sourceTree = "<group>"; };
 		B23A380730DFA4E900CEB323 /* AI PDF Container.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AI PDF Container.swift"; sourceTree = "<group>"; };
+		B23A380930E1A12100CEB323 /* AI Muse Client.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AI Muse Client.swift"; sourceTree = "<group>"; };
+		B23A380B30E21C7F00CEB323 /* BridgeScore Version 9.xcdatamodel */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcdatamodel; path = "BridgeScore Version 9.xcdatamodel"; sourceTree = "<group>"; };
 		B23ADBED27B1CC68001B6B38 /* Notes.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = Notes.txt; sourceTree = "<group>"; };
 		B23ADBF127B25356001B6B38 /* List Tile View.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "List Tile View.swift"; sourceTree = "<group>"; };
 		B23ADBF327B28D68001B6B38 /* Local Authentication.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "Local Authentication.swift"; sourceTree = "<group>"; };
@@ -569,6 +572,7 @@
 				B2B87B3D30DBBBA6008408FE /* AI Gemini Client.swift */,
 				B2B87B3F30DBC2D0008408FE /* AI Claude Client.swift */,
 				B2B87B4530DC68CA008408FE /* AI Open AI Client.swift */,
+				B23A380930E1A12100CEB323 /* AI Muse Client.swift */,
 				B2B87B7030DCE75B008408FE /* AI Settings Setup View.swift */,
 				B24972EE30DADC8F0009888D /* AI Config.swift */,
 			);
@@ -1096,6 +1100,7 @@
 				B2A724CF2FA5EEFB00C574DC /* Scroll Sync.swift in Sources */,
 				B207711B2F9D28AE00DB6C18 /* Insights.swift in Sources */,
 				B2EB3D66279D54D500D64225 /* Board Managed Object.swift in Sources */,
+				B23A380A30E1A12800CEB323 /* AI Muse Client.swift in Sources */,
 				B26BCE692799AED700B73501 /* Input String.swift in Sources */,
 				B23F36302FB0DB44009C2AA9 /* Insights Sort Level View.swift in Sources */,
 				B26BCE322799ABF000B73501 /* Declarations.swift in Sources */,
@@ -1643,6 +1648,7 @@
 		B26BCE70279B188600B73501 /* BridgeScore.xcdatamodeld */ = {
 			isa = XCVersionGroup;
 			children = (
+				B23A380B30E21C7F00CEB323 /* BridgeScore Version 9.xcdatamodel */,
 				B23A380430DE355C00CEB323 /* BridgeScore Version 8.xcdatamodel */,
 				B24972F130DBA6D10009888D /* BridgeScore Version 7.xcdatamodel */,
 				B291525C2FD7FBDC00886446 /* BridgeScore Version 6.xcdatamodel */,
@@ -1652,7 +1658,7 @@
 				B23DCA0B2FD2D80A00E92FB4 /* BridgeScore Version 2.xcdatamodel */,
 				B26BCE71279B188600B73501 /* BridgeScore.xcdatamodel */,
 			);
-			currentVersion = B23A380430DE355C00CEB323 /* BridgeScore Version 8.xcdatamodel */;
+			currentVersion = B23A380B30E21C7F00CEB323 /* BridgeScore Version 9.xcdatamodel */;
 			path = BridgeScore.xcdatamodeld;
 			sourceTree = "<group>";
 			versionGroupType = wrapper.xcdatamodel;

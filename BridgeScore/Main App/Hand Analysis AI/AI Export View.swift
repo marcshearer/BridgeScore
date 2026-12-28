@@ -14,6 +14,7 @@ struct AIBoardPdfSheetView : View {
     var board: BoardViewModel
     var traveller: TravellerExtension
     var bids: Auction
+    var perspective: AIPerspective
     var playerName: String
     @State var aiAnalysis: AIAnalysisViewModel? = nil
     @State var model: String = ""
@@ -35,12 +36,17 @@ struct AIBoardPdfSheetView : View {
             HStack {
                 Spacer()
                 HStack {
-                    let sitting = sitting.partner // TODO Allow this to be partner or self
-                    Text("Board: \(board.boardNumberText)  -  \(sitting == traveller.declarer ? "Declarer" : (sitting == traveller.declarer.partner ? "Dummy" : "Defence"))")
-                    Spacer()
-                    Text("\(traveller.contract.colorCompact)\(traveller.declarer.short) \(state.madeString)")
-                    Spacer()
-                    Text("\(scoreType.prefix(score: score))\(score.toString(places: min(1, scoreType.places)))\(scoreType.suffix)")
+                    if perspective == .wholeField {
+                        Text("\(scorecard.desc) - \(scorecard.date.toString(format: "dd MMMM yyyy", localized: false))  ")
+                    }
+                    Text("Board: \(board.boardNumberText)")
+                    if perspective != .wholeField {
+                        Text("  -  \(sitting == traveller.declarer ? "Declarer" : (sitting == traveller.declarer.partner ? "Dummy" : "Defence"))")
+                        Spacer()
+                        Text("\(traveller.contract.colorCompact)\(traveller.declarer.short) \(state.madeString)")
+                        Spacer()
+                        Text("\(scoreType.prefix(score: score))\(score.toString(places: min(1, scoreType.places)))\(scoreType.suffix)")
+                    }
                 }
                 .frame(width: 700)
                 Spacer()
@@ -105,10 +111,10 @@ struct AIBoardPdfSheetView : View {
                                 CenteredText(summary.madeString)
                                 TrailingText(summary.pointsString)
                                 TrailingText(summary.scoreString)
-                                CenteredText(traveller == summary ? "Us" : "")
+                                CenteredText(perspective != .wholeField && traveller == summary ? "Us" : "")
                             }
                             .frame(height: 25)
-                            .palette(traveller == summary ? .alternate : .background)
+                            .palette(perspective != .wholeField && traveller == summary ? .alternate : .background)
                             .foregroundColor(summary.made >= 0 ? Palette.background.text : Palette.background.faintText)
                         }
                     }

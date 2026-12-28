@@ -97,7 +97,7 @@ struct HandViewer: View {
                 Spacer().frame(width: 10)
                 VStack(spacing: 10) {
                     HStack(spacing: 10) {
-                        HandViewBoardDetails(board:$board, traveller: $traveller)
+                        HandViewBoardDetails(state: state, board:$board, traveller: $traveller)
                         HandViewHand(state: state, board: $board, traveller: $traveller, sitting: $sitting, player: .partner, rotated: $rotated)
                         HandViewOptimum(state: state, board: $board, sitting: $sitting, analyseDD: $analyseDD, allowDDAnalysis: $allowDDAnalysis, editBidding: $editBidding)
                     }
@@ -120,21 +120,24 @@ struct HandViewer: View {
                         VStack {
                             ZStack {
                                 Rectangle().fill(.clear)
-                                VStack {
-                                    HandViewContract(state: state, sitting: $sitting)
-                                    if state.showClaim || (state.bidAnnounce == "" && state.totalCardsPlayed != 0) {
-                                        HandViewTrickCount(state: state, traveller: $traveller, sitting: $sitting)
-                                    } else if state.bidAnnounce != "" {
-                                        HandViewBidAnnounce(state: state)
-                                    } else if Scorecard.current.scorecard!.type.eventType == .teams {
-                                        HandViewCrossImps(sitting: $sitting, traveller: $traveller)
+                                    .overlay(RoundedRectangle(cornerRadius: 4).stroke(Palette.separator.background,  lineWidth: 2))
+                                if state.aiPerspective != .wholeField {
+                                    VStack {
+                                        HandViewContract(state: state, sitting: $sitting)
+                                        if state.showClaim || (state.bidAnnounce == "" && state.totalCardsPlayed != 0) {
+                                            HandViewTrickCount(state: state, traveller: $traveller, sitting: $sitting)
+                                        } else if state.bidAnnounce != "" {
+                                            HandViewBidAnnounce(state: state)
+                                        } else if Scorecard.current.scorecard!.type.eventType == .teams {
+                                            HandViewCrossImps(sitting: $sitting, traveller: $traveller)
+                                        }
+                                        Spacer()
+                                        if !state.inDoubleDummy && traveller.contract.level != .passout && state.tricks.count > 0 {
+                                            HandViewPlayerBar(state: state, board: $board, traveller: $traveller)
+                                                .frame(height: 50)
+                                        }
                                     }
-                                    Spacer()
-                                    if !state.inDoubleDummy && traveller.contract.level != .passout && state.tricks.count > 0 {
-                                        HandViewPlayerBar(state: state, board: $board, traveller: $traveller)
-                                            .frame(height: 50)
-                                    }
-                                }.overlay(RoundedRectangle(cornerRadius: 4).stroke(Palette.separator.background,  lineWidth: 2))
+                                }
                             }
                         }
                         .frame(maxWidth: .infinity)
@@ -198,6 +201,7 @@ struct HandViewer: View {
 }
 
 struct HandViewBoardDetails: View {
+    let state: HandState
     @Binding var board: BoardViewModel
     @Binding var traveller: TravellerViewModel
     
@@ -226,18 +230,20 @@ struct HandViewBoardDetails: View {
                         Text("Vul:")
                         Spacer()
                     }
-                    HStack {
-                        Text("Contract:")
-                        Spacer()
-                    }
-                    if traveller.contract.level != .passout {
+                    if state.aiPerspective != .wholeField {
                         HStack {
-                            Text("Declarer:")
+                            Text("Contract:")
                             Spacer()
                         }
-                        HStack {
-                            Text("Made:")
-                            Spacer()
+                        if traveller.contract.level != .passout {
+                            HStack {
+                                Text("Declarer:")
+                                Spacer()
+                            }
+                            HStack {
+                                Text("Made:")
+                                Spacer()
+                            }
                         }
                     }
                     Spacer()
@@ -263,18 +269,20 @@ struct HandViewBoardDetails: View {
                         Text("\(board.vulnerability.string)")
                         Spacer()
                     }
-                    HStack {
-                        Text("\(traveller.contract.colorCompact)")
-                        Spacer()
-                    }
-                    if traveller.contract.level != .passout {
+                    if state.aiPerspective != .wholeField {
                         HStack {
-                            Text("\(traveller.declarer.string)")
+                            Text("\(traveller.contract.colorCompact)")
                             Spacer()
                         }
-                        HStack {
-                            Text(traveller.madeString)
-                            Spacer()
+                        if traveller.contract.level != .passout {
+                            HStack {
+                                Text("\(traveller.declarer.string)")
+                                Spacer()
+                            }
+                            HStack {
+                                Text(traveller.madeString)
+                                Spacer()
+                            }
                         }
                     }
                     Spacer()
@@ -359,6 +367,11 @@ struct HandViewHand: View {
                             LeadingText("Complete")
                                 .foregroundColor(Palette.handPlayer.contrastText)
                                 .font(.title)
+                        } else if state.aiPerspective == .wholeField {
+                            Text(actualPlayer.string)
+                                .font(.title).bold()
+                                .foregroundColor(Palette.handPlayer.contrastText)
+                            Spacer()
                         } else {
                             Text(actualPlayer.short)
                                 .font(.title).bold()
@@ -759,7 +772,7 @@ struct HandViewPlayerBar: View {
             Spacer()
             HStack {
                 Spacer()
-                if state.tricks.count > 0 && (!state.inDoubleDummy || state.ddState == .ready) && !state.inAIAnalysis {
+                if state.tricks.count > 0 && (!state.inDoubleDummy || state.ddState == .ready) && state.aiPerspective == nil {
                     
                     // Current played is between 0 and 52
                     
@@ -1157,7 +1170,7 @@ struct HandViewOptimum: View {
                         }
                     }
                     Spacer(minLength: 0)
-                    if allowDDAnalysis && !editBidding && !state.inAIAnalysis {
+                    if allowDDAnalysis && !editBidding && state.aiPerspective == nil {
                         Button {
                             analyseDD = true
                             allowDDAnalysis = false

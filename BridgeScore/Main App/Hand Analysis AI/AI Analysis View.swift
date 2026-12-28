@@ -13,6 +13,7 @@ struct AIAnalysisView : View {
     @Binding var playerName: String
     @State var cached: AIAnalysisViewModel? = nil
     @State var model: String = ""
+    @State var perspective: AIPerspective
     @State var status: String = "Analysing..."
     var noTask: Bool = false
     var completion: ()->()
@@ -100,22 +101,22 @@ struct AIAnalysisView : View {
         }
         .task(id: traveller) {
             if !noTask {
-                await (state, results, cached, model, status) = AIAnalysisView.updateState(state: state, traveller: traveller, playerName: playerName, sitting: state.sitting)
+                await (state, results, cached, model, status) = AIAnalysisView.updateState(state: state, traveller: traveller, perspective: perspective, playerName: playerName, sitting: state.sitting)
             }
         }
     }
     
-    static func updateState(state: HandState, traveller: TravellerViewModel, playerName: String, sitting: Seat, alwaysReturnCached: Bool = false) async -> (HandState, String?, AIAnalysisViewModel?, String, String) {
+    static func updateState(state: HandState, traveller: TravellerViewModel, perspective: AIPerspective, playerName: String, sitting: Seat, alwaysReturnCached: Bool = false) async -> (HandState, String?, AIAnalysisViewModel?, String, String) {
         var results: String? = nil
         var cached: AIAnalysisViewModel? = nil
         var model: String = ""
         var status: String = "Analysing..."
         
-        state.inAIAnalysis = true
+        state.aiPerspective = perspective
         do {
             state.updatingAI = true
             results = nil
-            if let existing = Scorecard.current.aiAnalysis(boardIndex: traveller.boardIndex, playerName: playerName, model: Settings.current.currentAIModel), existing.instructVersion >= AIConfig.minimumInstructVersion {
+            if let existing = Scorecard.current.aiAnalysis(boardIndex: traveller.boardIndex, perspective: perspective, playerName: playerName, model: Settings.current.currentAIModel), existing.instructVersion >= AIConfig.minimumInstructVersion {
                 cached = existing
                 results = existing.text
                 state.updatingAI = false
@@ -127,12 +128,12 @@ struct AIAnalysisView : View {
                     status = "No API Key found!"
                 } else {
                     try await Task.sleep(for: .milliseconds(500))
-                    if let payload = await AIIntegration.shared.buildPayload(state: state, traveller: traveller, deal: state.deal, playerName: playerName, sitting: sitting) {
-                        let (text, success) = try await AIIntegration.shared.analyseBoard(payload)
+                    if let payload = await AIIntegration.shared.buildPayload(state: state, traveller: traveller, deal: state.deal, perspective: perspective, playerName: playerName, sitting: sitting) {
+                        let (text, success) = try await AIIntegration.shared.analyseBoard(payload, perspective: perspective)
                         results = text
                         if success {
                             (_, model) = AIClient.shared.models.first(where: {$0.0 == Settings.current.currentAIModel}) ?? ("" , "")
-                            if let existing = Scorecard.current.aiAnalysis(boardIndex: traveller.boardIndex, playerName: playerName, model: Settings.current.currentAIModel) {
+                            if let existing = Scorecard.current.aiAnalysis(boardIndex: traveller.boardIndex, perspective: perspective, playerName: playerName, model: Settings.current.currentAIModel) {
                                 existing.model = Settings.current.currentAIModel
                                 existing.instructVersion = AIIntegration.shared.instructVersion
                                 existing.text = text
@@ -141,7 +142,7 @@ struct AIAnalysisView : View {
                                     cached = existing
                                 }
                             } else {
-                                let new = AIAnalysisViewModel(scorecard: Scorecard.current.scorecard!, boardIndex: traveller.boardIndex, playerName: playerName, clientId: Settings.current.currentAIClientId.rawValue, model: Settings.current.currentAIModel, instructVersion: AIIntegration.shared.instructVersion, text: text)
+                                let new = AIAnalysisViewModel(scorecard: Scorecard.current.scorecard!, boardIndex: traveller.boardIndex, playerName: playerName, clientId: Settings.current.currentAIClientId.rawValue, model: Settings.current.currentAIModel, perspective: perspective, instructVersion: AIIntegration.shared.instructVersion, text: text)
                                 new.insert()
                                 if alwaysReturnCached {
                                     cached = new

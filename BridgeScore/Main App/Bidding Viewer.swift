@@ -406,12 +406,12 @@ struct BiddingViewer : View {
         ZStack {
             Rectangle().fill(.clear)
             VStack(spacing: 0) {
-                if !editBidding || !bids.inEditMode {
+                if (!editBidding || !bids.inEditMode) && state.aiPerspective != .wholeField {
                     if !bids.isEmpty || bids.manualAuction || bids.inEditMode {
                         BiddingViewerTitles(sitting: $sitting, boardNumber: $boardNumber)
                         BiddingViewerBids(state: state, bids: bids, focusedField: _focusedField, sitting: $sitting, boardNumber: $boardNumber, cancelEdit: cancelEdit)
                     }
-                    if (bids.isEmpty || bids.manualAuction) && !bids.inEditMode && canEditBidding && !state.inDoubleDummy && !state.inAIAnalysis {
+                    if (bids.isEmpty || bids.manualAuction) && !bids.inEditMode && canEditBidding && !state.inDoubleDummy {
                         Spacer()
                         Button {
                             var transaction = Transaction()
@@ -506,7 +506,7 @@ struct BiddingViewerBids: View {
     
     var body: some View {
         HStack(spacing: 0) {
-            if state.inAIAnalysis {
+            if state.aiPerspective != nil {
                 content()
             } else {
                 ScrollView(showsIndicators: false) {
@@ -538,7 +538,7 @@ struct BiddingViewerBids: View {
             }
         }
         .background {
-            if !state.inDoubleDummy && !state.inAIAnalysis {
+            if !state.inDoubleDummy && state.aiPerspective == nil {
                 KeyInterceptor(ignoreKeys: otherFocused) { key in
                     bids.set(selected: processKey(key: key, index: bids.selected ?? bids.count))
                 }

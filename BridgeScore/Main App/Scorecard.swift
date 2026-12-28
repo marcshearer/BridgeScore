@@ -100,8 +100,8 @@ class Scorecard {
         }
     }
     
-    public func aiAnalysis(boardIndex: Int, playerName: String, model: String) -> AIAnalysisViewModel? {
-        if let aiAnalysis = aiAnalysisList.first(where: {$0.boardIndex == boardIndex && $0.playerName == playerName && $0.model == model}) {
+    public func aiAnalysis(boardIndex: Int, perspective: AIPerspective, playerName: String, model: String) -> AIAnalysisViewModel? {
+        if let aiAnalysis = aiAnalysisList.first(where: {$0.boardIndex == boardIndex && $0.perspective == perspective && (perspective == .wholeField || $0.playerName == playerName) && $0.model == model }) {
             return aiAnalysis
         } else {
             return nil

@@ -17,6 +17,7 @@ public class AIAnalysisMO: NSManagedObject, ManagedObject {
     @NSManaged public var playerName: String
     @NSManaged public var clientId: String
     @NSManaged public var model: String
+    @NSManaged public var perspective16: Int16
     @NSManaged public var instructVersion16: Int16
     @NSManaged public var text: String
     @NSManaged public var date: Date
@@ -33,5 +34,10 @@ public class AIAnalysisMO: NSManagedObject, ManagedObject {
     public var instructVersion: Int {
         get { Int(self.instructVersion16) }
         set { self.instructVersion16 = Int16(newValue)}
+    }
+    
+    public var perspective : AIPerspective {
+        get { AIPerspective(rawValue: Int(perspective16))! }
+        set { perspective16 = Int16(newValue.rawValue) }
     }
 }

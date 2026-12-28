@@ -13,7 +13,8 @@ import SwiftUI
     
     public var providerName: String { "Open AI (\(model))" }
     public var clientId: AIClientId { AIClientId.openAI }
-    public let models: [(String,String)] = [("gpt-5.4", "GPT"), ("gpt-5.4-mini", "GPT Mini")]
+    public let models: [(String,String)] = [("gpt-5.4",         "GPT"),
+                                            ("gpt-5.4-mini",    "GPT Mini")]
     
     private let host: String = "api.openai.com"
     private let modelPrefix: String = "/v1/responses"
@@ -29,7 +30,7 @@ import SwiftUI
         return components.url!
     }
     
-    func analyseBoard(_ payload: String, model: String? = nil) async throws -> (String, Bool) {
+    func analyseBoard(_ payload: String, model: String? = nil, perspective: AIPerspective) async throws -> (String, Bool) {
         if let model {
             self.model = model
         }
@@ -40,7 +41,7 @@ import SwiftUI
         
         let requestBody: [String: Any] = [
             "model": model ?? self.model,
-            "instructions": AIConfig.instructions,
+            "instructions": perspective.instructions,
             "input": "Analyze this duplicate bridge board:\n\(payloadJSON)",
             "temperature": 0.2,
             "max_output_tokens": 1024

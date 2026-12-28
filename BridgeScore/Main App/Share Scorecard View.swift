@@ -38,6 +38,7 @@ struct ShareScorecardView: View {
     @State private var includeResponsible = false
     @State var frame: CGRect?
     @State var dismissView: Bool = false
+    @State var perspective: AIPerspective = .personal
     @State var playerName: String?
     @State var responsibleDisabled: Bool = true
     @State var firstTime: Bool = true
@@ -48,6 +49,7 @@ struct ShareScorecardView: View {
     @State private var iteration = 0
     @State private var includeAllBoards = false
     @State private var includeBelow = 40
+    let wholeFieldKey = "<wholeField>"
     
     init(scorecard: ScorecardViewModel, frame: CGRect? = nil, initialYOffset: CGFloat = 0) {
         self.scorecard = scorecard
@@ -92,7 +94,7 @@ struct ShareScorecardView: View {
                                                         Spacer()
                                                         HStack {
                                                             Spacer().frame(width: 4)
-                                                            Text(playerName)
+                                                            Text(playerName == wholeFieldKey ? "Whole Field" : playerName)
                                                             Spacer()
                                                         }
                                                         Spacer()
@@ -105,9 +107,16 @@ struct ShareScorecardView: View {
                                                     }
                                                     .contentShape(Rectangle())
                                                     .onTapGesture {
+                                                        if playerName == wholeFieldKey {
+                                                            perspective = .wholeField
+                                                            shareMethod = .pdf
+                                                            includeAllBoards = true
+                                                        } else {
+                                                            perspective = .personal
+                                                            responsibleDisabled = (rotateTo == nil)
+                                                            includeResponsible = (playerIndex == 0 || includeResponsible) && !responsibleDisabled
+                                                        }
                                                         self.playerName = playerName
-                                                        responsibleDisabled = (rotateTo == nil)
-                                                        includeResponsible = (playerIndex == 0 || includeResponsible) && !responsibleDisabled
                                                     }
                                                 }
                                             }
@@ -143,35 +152,37 @@ struct ShareScorecardView: View {
                                         Text(method.rawValue)
                                     })
                                     .frame(width: 400, height: 20)
+                                    .disabled(perspective == .wholeField)
                                     Spacer()
                                 }
+                                .palette(.clear, perspective == .wholeField ? .faint : .normal)
                                 Spacer().frame(height: 30)
                                 HStack {
                                     Spacer().frame(width: 14)
                                     InputToggle(title: "Include all boards", field: $includeAllBoards, disabled: Binding.constant(false), topSpace: 15, width: 40, inlineTitleWidth: 200)
-                                        .disabled(shareMethod != .pdf)
+                                        .disabled(shareMethod != .pdf || perspective == .wholeField)
                                         .palette(.background, shareMethod != .pdf ? .faint : .normal)
                                     Spacer().frame(width: 20)
                                     HStack(spacing: 0) {
                                         InputInt(title: "Include below", field: $includeBelow, topSpace: 0, height: 40, width: 50, maxCharacters: 2, inlineTitleWidth: 120)
-                                            .disabled(shareMethod != .pdf || includeAllBoards)
+                                            .disabled(shareMethod != .pdf || includeAllBoards || perspective == .wholeField)
                                         Text(scorecard.type.boardScoreType.suffix)
                                     }
-                                    .palette(.background, shareMethod != .pdf || includeAllBoards ? .faint : .normal)
+                                    .palette(.background, shareMethod != .pdf || includeAllBoards || perspective == .wholeField ? .faint : .normal)
                                     Spacer()
                                 }
                                 HStack {
                                     Spacer().frame(width: 14)
                                     InputToggle(title: "Include comments", field: $includeComment, disabled: Binding.constant(false), topSpace: 0, width: 40, inlineTitleWidth: 200)
-                                        .disabled(shareMethod == .pdf)
-                                        .palette(.background, shareMethod == .pdf ? .faint : .normal)
+                                        .disabled(shareMethod == .pdf || perspective == .wholeField)
+                                        .palette(.background, shareMethod == .pdf || perspective == .wholeField ? .faint : .normal)
                                     Spacer()
                                 }
                                 HStack {
                                     Spacer().frame(width: 14)
                                     InputToggle(title: "Include responsible", field: $includeResponsible, disabled: $responsibleDisabled, topSpace: 10, width: 40, inlineTitleWidth: 200)
-                                        .disabled(shareMethod == .pdf)
-                                        .palette(.background, shareMethod == .pdf ? .faint : .normal)
+                                        .disabled(shareMethod == .pdf || perspective == .wholeField)
+                                        .palette(.background, shareMethod == .pdf || perspective == .wholeField ? .faint : .normal)
                                     Spacer()
                                 }
                                 Spacer().frame(height: 20)
@@ -184,7 +195,7 @@ struct ShareScorecardView: View {
                                 Spacer().frame(height: 20)
                             }
                             Button {
-                                let fileName = "\(scorecard.desc) \(scorecard.date.toString(format: "yyyy-MM-dd", localized: false))"
+                                let fileName = "\(scorecard.desc) \(scorecard.date.toString(format: "yyyy-MM-dd", localized: false))\(perspective == .wholeField ? " Commentary" : "")"
                                 if shareMethod == .app {
                                     // Bridge Score App format
                                     if let playerName, let data = Export.export(scorecard: scorecard, playerName: playerName, includeComment: includeComment, includeResponsible: includeResponsible, rotateTo: rotateTo) {
@@ -194,9 +205,9 @@ struct ShareScorecardView: View {
                                     }
                                 } else {
                                     // PDF Format
-                                    MessageBox.shared.show("Preparing Document...", okText: nil, okAction: {
+                                    MessageBox.shared.show("Preparing Document...\n\nThis can take several minutes", okText: nil, okAction: {
                                         Task {
-                                            if let playerName, let url = await PDFExport.exportSessionPDF(filename: "\(fileName).pdf", playerName: playerName, includeAll: includeAllBoards, includeBelow: includeBelow) {
+                                            if let playerName, let url = await PDFExport.exportSessionPDF(filename: "\(fileName).pdf", perspective: perspective, playerName: playerName, includeAll: includeAllBoards, includeBelow: includeBelow) {
                                                 sendScorecardEmail(to: toPlayer?.email ?? "", subject: "Sharing \(fileName)", shareMethod: shareMethod, fileURL: url, mimeType: "application/pdf")
                                             }
                                             MessageBox.shared.hide()
@@ -330,11 +341,15 @@ struct ShareScorecardView: View {
     }
     
     func body(shareMethod: ShareMethod, signature: Bool = true) -> String {
-        var result = "<html><head/><body><p>Attached is a copy of the \(scorecard.desc) event as played by \(scorecard.scorer!.name) and \(scorecard.partner!.name) in \(scorecard.location!.name) on \(Utility.dateString(scorecard.date, style: .full)).</p><p>"
-        if shareMethod == .app {
-            result += "Click on the attachment to import it into your Bridge Score history."
+        var result = "<html><head/><body>"
+        if perspective == .wholeField {
+            result += "<p>Attached is a hand commentary for the \(scorecard.desc) event played in \(scorecard.location!.name) on \(Utility.dateString(scorecard.date, style: .full)).</p>"
+        } else {
+            result += "<p>Attached \(shareMethod == .app ? "is a copy" : "are details") of the \(scorecard.desc) event as played by \(scorecard.scorer!.name) and \(scorecard.partner!.name) in \(scorecard.location!.name) on \(Utility.dateString(scorecard.date, style: .full)).</p>"
         }
-        result += "</p>"
+        if shareMethod == .app {
+            result += "<p>Click on the attachment to import it into your Bridge Score history.</p>"
+        }
         if signature {
             result += "<p>Regards,<br/>\(scorecard.scorer!.name)</p>"
         }
@@ -364,7 +379,7 @@ struct ShareScorecardView: View {
         // Now build other names
         let otherNames = Array(Set(Scorecard.current.rankingList.map({$0.players}).flatMap({$0.values}))).filter({!myNames.contains($0) && scorer?.name.uppercased() != $0.uppercased() && scorer?.bboName.uppercased() != $0.uppercased()}).sorted(by: {$0 < $1})
         
-        return replaceBboNames(myNames) + replaceBboNames(otherNames.sorted(by: {$0.uppercased() < $1.uppercased()}))
+        return replaceBboNames(myNames) + [wholeFieldKey] + replaceBboNames(otherNames.sorted(by: {$0.uppercased() < $1.uppercased()}))
     }
     
     func replaceBboNames(_ names: [String]) -> [String] {
