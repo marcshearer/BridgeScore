@@ -27,7 +27,7 @@ class PDFExport {
         var pageRect = CGRect(x: 0, y: 0, width: width, height: height)
         if let pdf = CGContext(url as CFURL, mediaBox: &pageRect, nil) {
             
-            for (boardIndex, board) in Scorecard.current.boards.sorted(by: {$0.0 < $1.0}) {
+            for (boardIndex, board) in Scorecard.current.boards.sorted(by: {$0.0 < $1.0}) { // .filter({$0.0 == 22}) {
                 var traveller: TravellerViewModel?
                 var sitting: Seat?
                 if perspective == .personal {
@@ -53,7 +53,7 @@ class PDFExport {
                         let pages = (summaryList.count > 20 ? 2 : 1)
                         for page in 1...pages {
                             let pageType: AIExportPageType = (pages == 1 ? .only : (page == 1 ? .first : .continuation))
-                            let summaryList = (pages == 0 ? summaryList : (page == 1 ? Array(summaryList.prefix(20)) : Array(summaryList.prefix(summaryList.count - 20))))
+                            let summaryList = (pages == 0 ? summaryList : (page == 1 ? Array(summaryList.prefix(20)) : Array(summaryList.suffix(summaryList.count - 20))))
                             let pageView = AIBoardPdfSheetView(width: width, height: height, state: state, board: board, traveller: TravellerExtension(scorecard: Scorecard.current.scorecard!, traveller: traveller), bids: auction, perspective: perspective, playerName: playerName, pageType: pageType, aiAnalysis: cached, model: model, travellers: travellers, summaryList: summaryList)
                             
                             let renderer = ImageRenderer(content: pageView)
