@@ -132,6 +132,10 @@ public class PlayerViewModel : ObservableObject, Identifiable, Equatable, Custom
         
     }
     
+    public func matches(name: String) -> Bool {
+        bboName.lowercased() == name || name.lowercased() == name
+    }
+    
     private func revert() {
         if let mo = self.playerMO {
             self.playerId = mo.playerId

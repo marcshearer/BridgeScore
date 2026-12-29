@@ -130,7 +130,8 @@ struct AIAnalysisView : View {
                 } else {
                     try await Task.sleep(for: .milliseconds(500))
                     if let payload = await AIIntegration.shared.buildPayload(state: state, traveller: traveller, deal: state.deal, perspective: perspective, playerName: playerName, sitting: sitting) {
-                        let (text, success) = try await AIIntegration.shared.analyseBoard(payload, perspective: perspective)
+                        let partnershipSystem = getPartnershipSystem(traveller: traveller, playerName: playerName)
+                        let (text, success) = try await AIIntegration.shared.analyseBoard(payload, perspective: perspective, partnershipSystem: partnershipSystem)
                         results = text
                         if success {
                             (_, model) = AIClient.shared.models.first(where: {$0.0 == Settings.current.currentAIModel}) ?? ("" , "")
@@ -161,6 +162,25 @@ struct AIAnalysisView : View {
             state.updatingAI = false
         }
         return (state, results, cached, model, status)
+    }
+    
+    static func getPartnershipSystem(traveller: TravellerViewModel, playerName: String) -> PartnershipSystem? {
+        var partnershipSystem: PartnershipSystem?
+        
+        if let scorecard = Scorecard.current.scorecard {
+        
+        // Only relevant if looking at myself or my partner
+            if scorecard.scorer?.matches(name: playerName) ?? false || scorecard.partner?.matches(name: playerName) ?? false {
+            
+                // Try partner's partnership system first and then scorer's
+                if let partner = scorecard.partner, let system = PartnershipSystem.read(player: partner) {
+                    partnershipSystem = system
+                } else if let scorer = scorecard.scorer, let system = PartnershipSystem.read(player: scorer) {
+                    partnershipSystem = system
+                }
+            }
+        }
+        return partnershipSystem
     }
 }
 

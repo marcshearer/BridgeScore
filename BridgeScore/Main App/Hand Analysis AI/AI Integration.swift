@@ -17,8 +17,8 @@ import SwiftUI
         aiClient = AIClient.shared
     }
     
-    func analyseBoard(_ payload: String, model: String? = nil, perspective: AIPerspective) async throws -> (String, Bool) {
-        try await aiClient.analyseBoard(payload, model: model, perspective: perspective)
+    func analyseBoard(_ payload: String, model: String? = nil, perspective: AIPerspective, partnershipSystem: PartnershipSystem?) async throws -> (String, Bool) {
+        try await aiClient.analyseBoard(payload, model: model, perspective: perspective, partnershipSystem: partnershipSystem)
     }
         
     var instructVersion: Int { aiClient.instructVersion }

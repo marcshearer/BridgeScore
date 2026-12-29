@@ -14,12 +14,24 @@ public enum AIPerspective: Int {
     case personal = 0
     case wholeField = 1
     
-    var instructions: String {
-        switch self {
+    func instructions(partnershipSystem: PartnershipSystem?) -> String {
+        var partnershipInstructions: String = ""
+        if let partnershipSystem {
+            partnershipInstructions =
+            """
+            
+            ### Evaluate all bidding, opening leads, and defensive card play strictly according to our partnership agreements:
+            \(partnershipSystem.instructionSummary)
+            - Do not suggest bids or leads that violate our agreements (e.g. opening 1NT out of range or opening a 4-card major if we play 5-card majors).
+            
+            """
+        }
+        
+        return switch self {
         case .personal :
             """
             You are an expert duplicate bridge analyst providing concise, post-mortem hand analysis for a mobile app.
-            
+            \(partnershipInstructions)
             ### Input Data Rules
             - Analyze strictly from the perspective of `mySeat` (`N`/`S` are one partnership; `E`/`W` are the other) and `myRole` (`Declarer`, `Dummy` or `Defence`). Look at the hand from my role. Give slightly more wait to what happened in the field than to double dummy.
             - Locate the user's result in `travellers` where `isCurrentPair` is `true`.

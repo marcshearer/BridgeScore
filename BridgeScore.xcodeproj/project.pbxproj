@@ -7,6 +7,8 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		B20054E130E377B900D75DFA /* Partnership System View.swift in Sources */ = {isa = PBXBuildFile; fileRef = B20054E030E377AB00D75DFA /* Partnership System View.swift */; };
+		B20054E330E3781100D75DFA /* Partnership System.swift in Sources */ = {isa = PBXBuildFile; fileRef = B20054E230E3780000D75DFA /* Partnership System.swift */; };
 		B20095E12D4A00830051B8E3 /* Intent Actions.swift in Sources */ = {isa = PBXBuildFile; fileRef = B20095DE2D4A00830051B8E3 /* Intent Actions.swift */; };
 		B20095E42D4A02180051B8E3 /* Scorecard Managed Object.swift in Sources */ = {isa = PBXBuildFile; fileRef = B26BCE75279BEBA500B73501 /* Scorecard Managed Object.swift */; };
 		B20095E62D4A02180051B8E3 /* Player Managed Object.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2EB3D67279D65CC00D64225 /* Player Managed Object.swift */; };
@@ -273,6 +275,8 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		B20054E030E377AB00D75DFA /* Partnership System View.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Partnership System View.swift"; sourceTree = "<group>"; };
+		B20054E230E3780000D75DFA /* Partnership System.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Partnership System.swift"; sourceTree = "<group>"; };
 		B20095DE2D4A00830051B8E3 /* Intent Actions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Intent Actions.swift"; sourceTree = "<group>"; };
 		B2029F732FAB4D1F00634061 /* Insight Column.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Insight Column.swift"; sourceTree = "<group>"; };
 		B2029F752FAB4D6C00634061 /* Report.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Report.swift; sourceTree = "<group>"; };
@@ -516,6 +520,15 @@
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
+		B20054DF30E3778B00D75DFA /* Partnership Systems */ = {
+			isa = PBXGroup;
+			children = (
+				B20054E230E3780000D75DFA /* Partnership System.swift */,
+				B20054E030E377AB00D75DFA /* Partnership System View.swift */,
+			);
+			path = "Partnership Systems";
+			sourceTree = "<group>";
+		};
 		B20095DF2D4A00830051B8E3 /* Apple Intelligence */ = {
 			isa = PBXGroup;
 			children = (
@@ -649,6 +662,7 @@
 				B23FB1D82FDBC6DD00C47E89 /* Insights */,
 				B23FB1D92FDBC79A00C47E89 /* Insights Views */,
 				B24972E030D9735A0009888D /* Hand Analysis AI */,
+				B20054DF30E3778B00D75DFA /* Partnership Systems */,
 				B26BCE6D279AEB4C00B73501 /* Main Views */,
 				B2BAD9B727F757AA008D0160 /* Imports */,
 				B2A2053327AFBFB900C83C88 /* Setup Views */,
@@ -1199,6 +1213,7 @@
 				B217C8D32F7D156F006F02A3 /* Comment Options View.swift in Sources */,
 				B2CC17482F617F67000B89E6 /* Import.swift in Sources */,
 				B27D897B309764C4002B8ACF /* Display String.swift in Sources */,
+				B20054E130E377B900D75DFA /* Partnership System View.swift in Sources */,
 				B26BCE4F2799AD8900B73501 /* Utility Extension.swift in Sources */,
 				B26BCE522799AD8900B73501 /* Themes.swift in Sources */,
 				B2EB3D71279D717F00D64225 /* Player View Model.swift in Sources */,
@@ -1235,6 +1250,7 @@
 				B2029F742FAB4D2700634061 /* Insight Column.swift in Sources */,
 				B2A724D12FA61BFC00C574DC /* Insights Setup View.swift in Sources */,
 				B26BCE6A2799AED700B73501 /* Standard View.swift in Sources */,
+				B20054E330E3781100D75DFA /* Partnership System.swift in Sources */,
 				B26C555727C7EA9200015D0A /* Table with Collection.swift in Sources */,
 				B26BE13D2FA7A98C0002DA80 /* Key Detector.swift in Sources */,
 				B273C1442B0BC2120061CF04 /* Scorecard Drop Delegates.swift in Sources */,

@@ -52,6 +52,7 @@ struct PlayerSetupView: View {
                 MessageBox.shared.show("This will delete the player permanently. Are you sure you want to do this?", cancelText: "Cancel", okText: "Delete", okAction: {
                     if let master = MasterData.shared.player(id: removePlayer.playerId) {
                         MasterData.shared.remove(player: master)
+                        PartnershipSystem.remove(player: removePlayer)
                     }
                     selected.copy(from: MasterData.shared.players.first!)
                 })
@@ -140,6 +141,8 @@ struct PlayerSelectionView : View {
 
 struct PlayerDetailView : View {
     @ObservedObject var selected: PlayerViewModel
+    @State var systemDetails = false
+    @State private var partnershipSystem = PartnershipSystem()
     
     var body: some View {
         VStack(spacing: 0) {
@@ -154,6 +157,17 @@ struct PlayerDetailView : View {
                             
                             Input(title: "Email address", field: $selected.email, message: $selected.emailMessage, keyboardType: .emailAddress, autoCapitalize: .none, autoCorrect: false)
                             
+                            HStack {
+                                Text("Partnership System").frame(width: 180)
+                                CustomButton(text: "Details") {
+                                    Utility.mainThread {
+                                        partnershipSystem = PartnershipSystem.read(player: selected) ?? .standardAcol
+                                        systemDetails = true
+                                    }
+                                }
+                                Spacer()
+                            }
+                            .frame(height: 60)
                             Separator()
                             
                             if !selected.otherIsSelf {
@@ -204,5 +218,10 @@ struct PlayerDetailView : View {
             Spacer()
         }
         .background(Palette.alternate.background)
+        .sheet(isPresented: $systemDetails, onDismiss: {
+            PartnershipSystem.save(player: selected, partnershipSystem: partnershipSystem)
+        }) {
+            PartnershipSystemView(system: $partnershipSystem)
+        }
     }
 }

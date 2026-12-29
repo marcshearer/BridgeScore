@@ -14,12 +14,12 @@ protocol AIClientProtocol {
     var instructVersion: Int { get }
     var models: [(String, String)] { get } // (id, name)
     
-    func analyseBoard(_ payload: String, model: String?, perspective: AIPerspective) async throws -> (String, Bool)
+    func analyseBoard(_ payload: String, model: String?, perspective: AIPerspective, partnershipSystem: PartnershipSystem?) async throws -> (String, Bool)
 }
 
 extension AIClientProtocol {
-    func analyseBoard(_ payload: String, perspective: AIPerspective) async throws -> (String, Bool) {
-        try await analyseBoard(payload, model: nil, perspective: perspective)
+    func analyseBoard(_ payload: String, perspective: AIPerspective, partnershipSystem: PartnershipSystem?) async throws -> (String, Bool) {
+        try await analyseBoard(payload, model: nil, perspective: perspective, partnershipSystem: partnershipSystem)
     }
 }
 
