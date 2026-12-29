@@ -1077,6 +1077,8 @@ class Scorecard {
             if let ranking = traveller.ranking(seat: seat) {
                 if ranking.players[seat] == playerName {
                     return seat
+                } else if let player = MasterData.shared.player(name: playerName), ranking.players[seat]?.lowercased() == player.bboName.lowercased() {
+                    return seat
                 }
             }
         }

@@ -291,6 +291,10 @@ extension MasterData {
         return (self.players.first(where: {$0.name == name}))
     }
     
+    public func player(bboName: String) -> PlayerViewModel? {
+        return (self.players.first(where: {$0.bboName == bboName}))
+    }
+    
     public var scorer: PlayerViewModel? {
         return self.players.first(where: {$0.isSelf})
     }

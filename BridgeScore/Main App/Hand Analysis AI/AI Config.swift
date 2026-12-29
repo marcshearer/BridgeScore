@@ -6,7 +6,7 @@
 //
 
 class AIConfig {
-    static let instructVersion = 1
+    static let instructVersion = 2
     static let minimumInstructVersion = 2
     
     static func instructions(perspective: AIPerspective, scorecardData: Scorecard, playerName: String, sitting: Seat, playerRole: PlayerRole) -> String {
