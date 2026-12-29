@@ -32,7 +32,7 @@ import SwiftUI
         return components.url!
     }
         
-    func analyseBoard(_ payload: String, model: String? = nil, perspective: AIPerspective, partnershipSystem: PartnershipSystem?) async throws -> (String, Bool) {
+    func analyseBoard(_ payload: String, model: String? = nil, perspective: AIPerspective, scorecardData: Scorecard, playerName: String, sitting: Seat, playerRole: PlayerRole) async throws -> (String, Bool) {
         if let model {
             self.model = model
         }
@@ -43,7 +43,7 @@ import SwiftUI
         
         let requestBody: [String: Any] = [
             "system_instruction": [
-                "parts": [["text": perspective.instructions(partnershipSystem: partnershipSystem)]]
+                "parts": [["text": AIConfig.instructions(perspective: perspective, scorecardData: scorecardData, playerName: playerName, sitting: sitting, playerRole: playerRole)]]
             ],
             "contents": [
                 [

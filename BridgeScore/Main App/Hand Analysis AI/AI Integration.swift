@@ -17,8 +17,8 @@ import SwiftUI
         aiClient = AIClient.shared
     }
     
-    func analyseBoard(_ payload: String, model: String? = nil, perspective: AIPerspective, partnershipSystem: PartnershipSystem?) async throws -> (String, Bool) {
-        try await aiClient.analyseBoard(payload, model: model, perspective: perspective, partnershipSystem: partnershipSystem)
+    func analyseBoard(_ payload: String, model: String? = nil, perspective: AIPerspective, scorecardData: Scorecard, playerName: String, sitting: Seat, playerRole: PlayerRole) async throws -> (String, Bool) {
+        try await aiClient.analyseBoard(payload, model: model, perspective: perspective, scorecardData: scorecardData, playerName: playerName, sitting: sitting, playerRole: playerRole)
     }
         
     var instructVersion: Int { aiClient.instructVersion }
@@ -39,15 +39,16 @@ import SwiftUI
             payload.vulnerability = board.vulnerability.full
             payload.handsPBN = deal.pbn
             payload.scoringMethod = (scoreType == .percent ? "Matchpoints" : (scoreType == .imp ? "IMPs" : "Other"))
-            payload.mySeat = sitting.short
-            payload.myRole = (sitting == traveller.declarer ? "Declarer" : (sitting == traveller.declarer.partner ? "Dummy" : "Defence"))
+            payload.usersSeat = sitting.short
+            payload.usersRole = (sitting == traveller.declarer ? "Declarer" : (sitting == traveller.declarer.partner ? "Dummy" : "Defence"))
             
             let travellers = Scorecard.current.travellers(board: boardIndex, session: board.session)
             
             payload.travellers = []
             for otherTraveller in travellers {
                 var travellerPayload = TravellerPayload()
-                travellerPayload.isCurrentPair = (traveller == otherTraveller)
+                travellerPayload.isUsersTable = (traveller == otherTraveller)
+                travellerPayload.isTeamMatesTable = (traveller != otherTraveller && traveller.ranking(seat: sitting) == otherTraveller.ranking(seat: sitting.equivalent))
                 travellerPayload.contract = otherTraveller.contract.compactCharacters
                 travellerPayload.declarer = player(seat: otherTraveller.declarer, mySeat: sitting)
                 travellerPayload.openingLead = otherTraveller.lead.string

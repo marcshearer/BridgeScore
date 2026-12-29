@@ -29,7 +29,7 @@ struct PartnershipSystem: Codable, Equatable {
     
     var extraNotes: String = ""
     
-    var instructionSummary: String {
+    var instructionSummary: [String] {
         var lines = [
             "- Base System: \(baseSystem) \(shortSuit) (\(majorLength)), 1NT: \(oneNT), 2NT: \(twoNT).",
             "- 2-Level Openings: 2♣ \(twoClubs); 2♦ \(twoDiamonds); 2♥ \(twoHearts); 2♠ \(twoSpades).",
@@ -39,7 +39,7 @@ struct PartnershipSystem: Codable, Equatable {
         if !extraNotes.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             lines.append("- Extra Partnership Agreements: \(extraNotes)")
         }
-        return lines.joined(separator: "\n")
+        return lines
     }
     
     // MARK: - Presets

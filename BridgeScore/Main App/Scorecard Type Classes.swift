@@ -433,6 +433,20 @@ public enum EventType: Int, CaseIterable {
         String(describing: self).capitalized
     }
     
+    public var singular: String {
+        switch self {
+        case .individual:
+            "an individual"
+        case .pairs:
+            "a pair"
+        case .teams:
+            "a team"
+        default:
+            "an unknown"
+        }
+    }
+    
+    
     public var players: Int {
         rawValue
     }

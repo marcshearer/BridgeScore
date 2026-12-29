@@ -31,7 +31,7 @@ import SwiftUI
         return components.url!
     }
     
-    func analyseBoard(_ payload: String, model: String? = nil, perspective: AIPerspective, partnershipSystem: PartnershipSystem?) async throws -> (String, Bool) {
+    func analyseBoard(_ payload: String, model: String? = nil, perspective: AIPerspective, scorecardData: Scorecard, playerName: String, sitting: Seat, playerRole: PlayerRole) async throws -> (String, Bool) {
         if let model {
             self.model = model
         }
@@ -42,7 +42,7 @@ import SwiftUI
         
         let requestBody: [String: Any] = [
             "model": model ?? self.model,
-            "messages": [["role": "developer",   "content": perspective.instructions(partnershipSystem: partnershipSystem)],
+            "messages": [["role": "developer",   "content": AIConfig.instructions(perspective: perspective, scorecardData: scorecardData, playerName: playerName, sitting: sitting, playerRole: playerRole)],
                          ["role": "user",        "content": "Analyze this duplicate bridge board:\n\(payloadJSON)"]],
             "reasoning_effort": "medium", 
             "max_completion_tokens": 4096

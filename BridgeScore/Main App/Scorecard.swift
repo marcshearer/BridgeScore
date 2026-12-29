@@ -77,6 +77,14 @@ class Scorecard {
         return result
     }
     
+    public var eventFormat: EventFormat {
+        if !travellerList.map({$0.playData}).filter({$0 != "" && !$0.contains("manualAuction")}).isEmpty {
+            .online
+        } else {
+            .faceToFace
+        }
+    }
+    
     public func traveller(board: Int, seat: Seat, rankingNumber: Int, section: Int) -> TravellerViewModel? {
         let resultList = travellerList.filter{$0.boardIndex == board && $0.rankingNumber[seat] == rankingNumber && $0.section[seat] == section}
         return resultList.count == 1 ? resultList.first : nil

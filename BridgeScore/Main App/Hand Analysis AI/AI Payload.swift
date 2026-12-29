@@ -6,7 +6,8 @@
 //
 
 struct TravellerPayload: Codable {
-    var isCurrentPair: Bool = false            // Highlights the user's table
+    var isUsersTable: Bool = false          // Highlights the user's table
+    var isTeamMatesTable: Bool = false      // Highlights team-mates table
     var contract: String = ""               // e.g. "4S", "3NTX", "Pass"
     var declarer: String = ""               // "N", "E", "S", "W"
     var openingLead: String? = nil          // e.g. "4C"
@@ -21,10 +22,10 @@ struct BoardAnalysisPayload: Codable {
     var vulnerability: String = ""  // e.g. "-", "NS", "EW", "All"
     var handsPBN: String = ""
     var scoringMethod: String = ""  // "Matchpoints" or "IMPs"
-    var myRole: String = ""         // "Declarer", "Dummy", "Defence"
-    var mySeat: String = ""         // "N", "E", "S", "W"
+    var usersRole: String = ""         // "Declarer", "Dummy", "Defence"
+    var usersSeat: String = ""         // "N", "E", "S", "W"
     
-    // Full room traveller (includes the user's table with isCurrentPair == true)
+    // Full room traveller (includes the user's table with isUsersTable == true)
     var travellers: [TravellerPayload] = []
     
     // DDS ground truth (computed once for tALhe board)
