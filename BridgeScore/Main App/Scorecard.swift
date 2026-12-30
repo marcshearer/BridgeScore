@@ -1085,6 +1085,21 @@ class Scorecard {
         return nil
     }
     
+    public static func anyPlayerMatch(playerName: String, traveller: TravellerViewModel, offset: Int = 0) -> Seat? {
+        for seat in Seat.validCases {
+            if let ranking = traveller.ranking(seat: seat) {
+                if let rankingPlayers = ranking.players[seat.offset(by: offset)]?.lowercased() {
+                    if rankingPlayers.contains(playerName.lowercased()) {
+                        return seat
+                    } else if let player = MasterData.shared.player(name: playerName), rankingPlayers.contains(player.bboName.lowercased()) {
+                        return seat
+                    }
+                }
+            }
+        }
+        return nil
+    }
+    
     public static func myRanking(session: Int?) -> RankingViewModel? {
         var result: RankingViewModel?
         if let scorer = Scorecard.current.scorecard?.scorer {

@@ -93,8 +93,8 @@ struct AIBoardPdfSheetView : View {
                                    GridItem(.fixed(90), spacing: 0),
                                    GridItem(.fixed(90), spacing: 0),
                                    GridItem(.fixed(100), spacing: 0),
-                                   GridItem(.flexible(minimum: 70), spacing: 0),
-                                   GridItem(.fixed(80), spacing: 0)]
+                                   GridItem(.fixed(90), spacing: 0),
+                                   GridItem(.fixed(100), spacing: 0)]
                     LazyVGrid(columns: columns, spacing: 0) {
                         GridRow {
                             CenteredText("")
@@ -106,9 +106,13 @@ struct AIBoardPdfSheetView : View {
                                 Spacer()
                                 Text(sitting.pair.short)
                             }
-                            HStack {
-                                Spacer()
-                                Text("\(sitting.pair.short)\(scorecard.type.boardScoreType.suffix)")
+                            if scorecard.type.eventType != .teams || scorecard.type.headToHead {
+                                HStack {
+                                    Spacer()
+                                    Text("\(sitting.pair.short)\(scorecard.type.boardScoreType.suffix)")
+                                }
+                            } else {
+                                TrailingText("xImps")
                             }
                             Text("")
                         }
@@ -124,16 +128,26 @@ struct AIBoardPdfSheetView : View {
                                 CenteredAttributedText(summary.leadStringPlus)
                                 CenteredText(summary.madeString)
                                 TrailingText(summary.pointsString)
-                                TrailingText(summary.scoreString)
-                                CenteredText(perspective != .wholeField && traveller == summary ? "Us" : "")
+                                if scorecard.type.eventType != .teams || scorecard.type.headToHead {
+                                    TrailingText(summary.scoreString)
+                                } else {
+                                    if  summary.isPlayer || summary.isTeam {
+                                        let sitting = (summary.isPlayer ? sitting : sitting.equivalent)
+                                        TrailingText(summary.xImpsString(sitting: sitting))
+                                    } else {
+                                        Text("")
+                                    }
+                                }
+                                CenteredText((perspective == .personal ? (summary.isPlayer && summary.isTeam ? "Us & Team" : (summary.isPlayer ? "Us" : (summary.isTeam ? "Team" : ""))) : ""))
                             }
                             .frame(height: 25)
-                            .palette(perspective != .wholeField && traveller == summary ? .alternate : .background)
+                            .palette(perspective == .wholeField || scorecard.type.headToHead ? .background : (summary.isPlayer ? .alternate : (summary.isTeam ? .subtle : .background)))
                             .foregroundColor(summary.made >= 0 ? Palette.background.text : Palette.background.faintText)
                         }
                     }
                 }
-                .frame(width: 700)
+                .frame(width: 600)
+
                 Spacer()
             }
 

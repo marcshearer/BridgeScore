@@ -1866,7 +1866,7 @@ struct AnalysisViewer: View {
         func reflectChange() {
             summaryMode = true
             travellers = buildTravellers(board: self.board, sitting: self.sitting)
-            summary = buildSummary()
+            summary = TravellerSummary.buildSummary(board: self.board, myTraveller: traveller, travellers: travellers, sitting: sitting)
             myTraveller = TravellerExtension(scorecard: scorecard, traveller: traveller)
             reflectSelectionChange(traveller: TravellerExtension(scorecard: scorecard, traveller: traveller))
         }
@@ -1884,34 +1884,11 @@ struct AnalysisViewer: View {
             let headToHead = (scorecard.type.players == 4 && travellers.count <= 2)
             return result.sorted(by: {headToHead ? ($0 == traveller) : TravellerExtension.sort($0, $1, sitting: sitting)})
         }
-        
-        func buildSummary() -> [TravellerSummary] {
-            var result: [TravellerSummary] = []
-            for traveller in self.travellers {
-                let summary = TravellerSummary(board: board, traveller: traveller, sitting: sitting)
-                if let existing = result.first(where: {$0 == summary}) {
-                    existing.frequency += 1
-                    if !existing.levelRange && existing.contract.level != summary.contract.level {
-                        existing.levelRange = true
-                        existing.contract.level = ContractLevel(rawValue: min(existing.contract.level.rawValue, summary.contract.level.rawValue))!
-                    }
-                    if existing.lead != summary.lead {
-                        existing.leadRange = true
-                        if traveller == self.traveller {
-                            // Overwrite lead with lead at table being shown
-                            existing.lead = traveller.lead
-                        }
-                    }
-                } else {
-                    result.append(summary)
-                }
-            }
-            return result
-        }
     }
 }
 
-class TravellerSummary: Equatable, Identifiable, Hashable {
+class TravellerSummary: TravellerSort, Equatable, Identifiable, Hashable {
+    let scorecard: ScorecardViewModel
     let board: BoardViewModel
     let traveller: TravellerExtension
     let sitting: Seat
@@ -1922,12 +1899,18 @@ class TravellerSummary: Equatable, Identifiable, Hashable {
     let tricksMade: Int
     let nsPoints: Int
     let nsScore: Float
+    let nsXImps: Float
     var levelRange: Bool
     var leadRange: Bool
+    var scoreRange: Bool
     var frequency: Int
+    var isPlayer: Bool
+    var isTeam: Bool
+    
     fileprivate let outcomeLevel: OutcomeLevel
     
     init(board: BoardViewModel, traveller: TravellerExtension, sitting: Seat) {
+        self.scorecard = traveller.scorecard
         self.board = board
         self.traveller = traveller
         self.sitting = sitting
@@ -1938,10 +1921,23 @@ class TravellerSummary: Equatable, Identifiable, Hashable {
         self.tricksMade = traveller.tricksMade
         self.nsPoints = Scorecard.points(contract: traveller.contract, vulnerability: Vulnerability(board: traveller.boardNumber), declarer: traveller.declarer, made: traveller.made, seat: .north)
         self.nsScore = traveller.nsScore
+        self.nsXImps = traveller.nsXImps
         self.frequency = 1
         self.levelRange = false
         self.leadRange = false
+        self.scoreRange = false
+        self.isPlayer = false
+        self.isTeam = false
         self.outcomeLevel = traveller.outcomeLevel
+    }
+    
+    func checkTeam(traveller: TravellerViewModel, playerName: String) {
+        if Scorecard.anyPlayerMatch(playerName: playerName, traveller: traveller, offset: 0) != nil {
+            self.isPlayer = true
+        }
+        if Scorecard.anyPlayerMatch(playerName: playerName, traveller: traveller, offset: 1) != nil {
+            self.isTeam = true
+        }
     }
     
     public var leadString: AttributedString {
@@ -1954,7 +1950,9 @@ class TravellerSummary: Equatable, Identifiable, Hashable {
     
     public var pointsString: String { traveller.pointsString(board: board, sitting: sitting) }
     
-    public var scoreString: String { traveller.scoreString(sitting: sitting) }
+    public var scoreString: String { scoreRange ? "" : traveller.scoreString(sitting: sitting) }
+    
+    public func xImpsString(sitting: Seat) -> String { traveller.xImpsString(sitting: sitting) }
     
     public func hash(into hasher: inout Hasher) {
         hasher.combine(board)
@@ -1981,9 +1979,56 @@ class TravellerSummary: Equatable, Identifiable, Hashable {
     static func == (lhs: TravellerSummary, rhs: TravellerSummary) -> Bool {
         return lhs.outcomeLevel == rhs.outcomeLevel && (lhs.outcomeLevel == .passout || ( lhs.contract.suit == rhs.contract.suit && lhs.contract.double == rhs.contract.double && lhs.declarer == rhs.declarer && lhs.tricksMade == rhs.tricksMade && lhs.nsPoints == rhs.nsPoints))
     }
+    
+    static func buildSummary(board: BoardViewModel, myTraveller: TravellerViewModel, travellers: [TravellerExtension], sitting: Seat, playerName: String? = nil) -> [TravellerSummary] {
+        var result: [TravellerSummary] = []
+        let headToHead = myTraveller.scorecard.type.headToHead
+        
+        for traveller in travellers {
+            let summary = TravellerSummary(board: board, traveller: traveller, sitting: sitting)
+            if let existing = result.first(where: {$0 == summary}) {
+                existing.frequency += 1
+                if let playerName {
+                    existing.checkTeam(traveller: traveller, playerName: playerName)
+                }
+                if !existing.levelRange && existing.contract.level != summary.contract.level {
+                    existing.levelRange = true
+                    existing.contract.level = ContractLevel(rawValue: min(existing.contract.level.rawValue, summary.contract.level.rawValue))!
+                }
+                if existing.lead != summary.lead {
+                    existing.leadRange = true
+                    if traveller == myTraveller {
+                        // Overwrite lead with lead at table being shown
+                        existing.lead = traveller.lead
+                    }
+                }
+                if existing.nsScore != summary.nsScore {
+                    existing.scoreRange = true
+                }
+            } else {
+                if let playerName {
+                    summary.checkTeam(traveller: traveller, playerName: playerName)
+                }
+                result.append(summary)
+            }
+        }
+        if headToHead {
+            let myTravellerExtension = TravellerExtension(scorecard: myTraveller.scorecard, traveller: myTraveller)
+            return result.sorted(by: { myTravellerExtension == $0 && !(myTravellerExtension == $1) })
+        } else {
+            return result.sorted(by: {TravellerExtension.sort($0, $1, sitting: sitting)})
+        }
+    }
 }
 
-class TravellerExtension: TravellerViewModel {
+protocol TravellerSort {
+    var scorecard: ScorecardViewModel { get }
+    var contract: Contract { get }
+    var nsPoints: Int { get }
+    var nsScore: Float { get }
+}
+
+class TravellerExtension: TravellerViewModel, TravellerSort {
     var nsPoints: Int = 0
     
     init() {
@@ -2041,11 +2086,16 @@ class TravellerExtension: TravellerViewModel {
         return "\(scorecard.type.boardScoreType.prefix(score: score))\(score.toString(places: min(1, scorecard.type.boardPlaces)))"
     }
     
-    static func sort(_ first: TravellerExtension, _ second: TravellerExtension, sitting: Seat) -> Bool {
+    func xImpsString(sitting: Seat) -> String {
+        let sign: Float = (sitting.pair == .ns ? 1 : -1)
+        return String(format: "%.1+f", sign * nsXImps)
+    }
+   
+    static func sort(_ first: TravellerSort, _ second: TravellerSort, sitting: Seat) -> Bool {
         let multiplier = sitting.pair == .ns ? 1 : -1
-        if (second.nsScore - first.nsScore) * Float(multiplier) < 0 {
+        if first.scorecard.type.eventType != .teams && (second.nsScore - first.nsScore) * Float(multiplier) < 0 {
             return true
-        } else if second.nsScore == first.nsScore {
+        } else if first.scorecard.type.eventType == .teams || second.nsScore == first.nsScore {
             if (second.nsPoints - first.nsPoints) * multiplier < 0 {
                 return true
             } else if second.nsPoints == first.nsPoints {

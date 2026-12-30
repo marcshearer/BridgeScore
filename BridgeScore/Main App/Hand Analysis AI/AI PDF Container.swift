@@ -45,7 +45,7 @@ class PDFExport {
                         let playerName = traveller.ranking(seat: sitting)!.players[sitting]!
                         reflectChange(board: board, traveller: traveller, sitting: sitting)
                         let travellers = buildTravellers(board: board, myTraveller: traveller, sitting: sitting)
-                        let summaryList = buildSummary(board: board, myTraveller: traveller, travellers: travellers)
+                        let summaryList = TravellerSummary.buildSummary(board: board, myTraveller: traveller, travellers: travellers, sitting: sitting, playerName: playerName)
                         let auction = Auction(playData: traveller.playData, sitting: sitting, dealer: board.dealer)
                         
                         (state, _, cached, model, _) = await AIAnalysisView.updateState(state: state, traveller: traveller, perspective: perspective, playerName: playerName, sitting: sitting, alwaysReturnCached: true)
@@ -79,30 +79,6 @@ class PDFExport {
             }
             let headToHead = (Scorecard.current.scorecard!.type.players == 4 && travellers.count <= 2)
             return result.sorted(by: {headToHead ? ($0 == myTraveller) : TravellerExtension.sort($0, $1, sitting: sitting)})
-        }
-        
-        func buildSummary(board: BoardViewModel, myTraveller: TravellerViewModel, travellers: [TravellerExtension]) -> [TravellerSummary] {
-            var result: [TravellerSummary] = []
-            for traveller in travellers {
-                let summary = TravellerSummary(board: board, traveller: traveller, sitting: board.table!.sitting)
-                if let existing = result.first(where: {$0 == summary}) {
-                    existing.frequency += 1
-                    if !existing.levelRange && existing.contract.level != summary.contract.level {
-                        existing.levelRange = true
-                        existing.contract.level = ContractLevel(rawValue: min(existing.contract.level.rawValue, summary.contract.level.rawValue))!
-                    }
-                    if existing.lead != summary.lead {
-                        existing.leadRange = true
-                        if traveller == myTraveller {
-                            // Overwrite lead with lead at table being shown
-                            existing.lead = traveller.lead
-                        }
-                    }
-                } else {
-                    result.append(summary)
-                }
-            }
-            return result
         }
         
         func reflectChange(board: BoardViewModel, traveller: TravellerViewModel, sitting: Seat) {
