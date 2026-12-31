@@ -458,6 +458,23 @@ public enum Pair: Int, SeatOrPair, CaseIterable, Identifiable, Equatable {
     }
 }
 
+struct DoubleDummyIcon: View {
+    var size: CGFloat = 18
+
+    var body: some View {
+        ZStack {
+            Text("D")
+                .font(.system(size: size * 0.78, weight: .medium, design: .rounded))
+                .offset(x: -size * 0.1, y: -size * 0.1)
+
+            Text("D")
+                .font(.system(size: size * 0.78, weight: .medium, design: .rounded))
+                .offset(x: size * 0.1, y: size * 0.1)
+        }
+        .frame(width: size, height: size)
+    }
+}
+
 
 #if canImport(UIKit)
 public let target: UIMode = .uiKit

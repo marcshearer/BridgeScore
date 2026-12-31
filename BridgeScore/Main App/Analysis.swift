@@ -1030,11 +1030,13 @@ enum AnalysisAssessmentMethod : Int, CaseIterable, Hashable {
         case .doubleDummy:
             return "DD"
         case .override:
-            return "Over"
+            return "Ovr"
         case .median:
             return "Med"
         case .mode:
             return "Mod"
+        case .best:
+            return "Max"
         case .other:
             return "Oth"
         default:

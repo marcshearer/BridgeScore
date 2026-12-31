@@ -13,6 +13,7 @@ import SwiftUI
     
     public var providerName: String { "Claude (\(model))" }
     public var clientId: AIClientId { AIClientId.claude }
+    public var powerOptions: [AIPower] = [] // Default first
     public let models: [(String,String)] = [("claude-sonnet-4-6",           "Sonnet"),
                                             ("claude-haiku-4-5-20251001",   "Haiku")]
     

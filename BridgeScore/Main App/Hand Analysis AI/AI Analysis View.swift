@@ -11,9 +11,9 @@ struct AIAnalysisView : View {
     @State var state: HandState
     @Binding var traveller: TravellerViewModel
     @Binding var playerName: String
+    @State var perspective: AIPerspective
     @State var cached: AIAnalysisViewModel? = nil
     @State var model: String = ""
-    @State var perspective: AIPerspective
     @State var status: String = "Analysing..."
     var noTask: Bool = false
     var completion: ()->()
@@ -28,6 +28,7 @@ struct AIAnalysisView : View {
             let scoreType = scorecard.type.boardScoreType
             let score = state.sitting.pair == .ns ? traveller.nsScore : scorecard.type.invertScore(score: traveller.nsScore)
             if let results = results {
+                Spacer().frame(height: 10)
                 DDAnalysisWrapperView {
                     VStack {
                         Spacer().frame(height: 20)
@@ -37,7 +38,7 @@ struct AIAnalysisView : View {
                             Spacer().frame(width: 10)
                             Text("AI Analysis")
                             Spacer()
-                            Text("\(traveller.contract.compact)\(traveller.declarer.short) \(state.madeString)")
+                            Text("\(traveller.contract.compact) \(traveller.declarer.short) \(state.madeString)")
                             Spacer()
                             Text("\(scoreType.prefix(score: score))\(score.toString(places: min(1, scoreType.places)))\(scoreType.suffix)")
                             Spacer().frame(width: 50)
@@ -61,7 +62,7 @@ struct AIAnalysisView : View {
                         HStack {
                             Spacer().frame(width: 5)
                             if let cached {
-                                Text("Cached \(Utility.dateString(cached.date, format: "MMM YYYY"))")
+                                Text("Cached \(Utility.dateString(cached.date, format: "dd MMM YYYY"))")
                                 Spacer()
                             }
                             TrailingText("\(cached?.clientId ?? Settings.current.currentAIClientId!.rawValue) \(model)")
@@ -143,7 +144,7 @@ struct AIAnalysisView : View {
                                     cached = existing
                                 }
                             } else {
-                                let new = AIAnalysisViewModel(scorecard: Scorecard.current.scorecard!, boardIndex: traveller.boardIndex, playerName: playerName, clientId: Settings.current.currentAIClientId.rawValue, model: Settings.current.currentAIModel, perspective: perspective, instructVersion: AIIntegration.shared.instructVersion, text: text)
+                                let new = AIAnalysisViewModel(scorecard: Scorecard.current.scorecard!, boardIndex: traveller.boardIndex, playerName: playerName, clientId: Settings.current.currentAIClientId.rawValue, model: Settings.current.currentAIModel, power: Settings.current.currentAIPower, perspective: perspective, instructVersion: AIIntegration.shared.instructVersion, text: text)
                                 new.insert()
                                 if alwaysReturnCached {
                                     cached = new

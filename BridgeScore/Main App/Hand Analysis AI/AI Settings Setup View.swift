@@ -11,7 +11,9 @@ struct AISettingsSetupView : View {
     @State var title = "AI Settings"
     @State var selectedClientId: String = Settings.current.currentAIClientId!.rawValue
     @State var selectedModel: String = Settings.current.currentAIModel!
+    @State var selectedPower: String = Settings.current.currentAIPower!.rawValue
     @State var models: [(id: String, name: String)] = []
+    @State var powerOptions: [AIPower] = []
     @State var apiKey: String = ""
     let id = aiSettingsSetupViewId
     
@@ -31,10 +33,11 @@ struct AISettingsSetupView : View {
                                 .frame(width: 200)
                                 .cornerRadius(10)
                                 .onChange(of: selectedClientId, initial: false) {
-                                    Settings.current.currentAIClientId = AIClientId(rawValue: selectedClientId)
-                                    models = AIClient.shared.models
-                                    selectedModel = models.first!.name
-                                    readApiKey()
+                                    var newClientId = AIClientId(rawValue: selectedClientId)
+                                    if newClientId != Settings.current.currentAIClientId {
+                                        Settings.current.currentAIClientId = newClientId
+                                        selectClient(clientChanged: true)
+                                    }
                                 }
                             Spacer()
                         }
@@ -55,6 +58,21 @@ struct AISettingsSetupView : View {
                         Spacer().frame(height: 50)
                         HStack(spacing: 0) {
                             Spacer().frame(width: 50)
+                            LeadingText("Power option:")
+                                .frame(width: 280)
+                            MenuPicker(selected: $selectedPower, options: powerOptions.map{$0.rawValue})
+                                .palette(.background)
+                                .frame(width: 500)
+                                .cornerRadius(10)
+                                .onChange(of: selectedPower, initial: false) {
+                                    Settings.current.currentAIPower = AIPower(rawValue: selectedPower)
+                                }
+                            Spacer()
+                        }
+                        .disabled(powerOptions.isEmpty)
+                        Spacer().frame(height: 50)
+                        HStack(spacing: 0) {
+                            Spacer().frame(width: 50)
                             LeadingText("\(selectedClientId) API Key:")
                                 .id(selectedClientId)
                                 .frame(width: 280)
@@ -72,7 +90,7 @@ struct AISettingsSetupView : View {
                             CustomButton(text: "\(apiKey != "" ? "Replace" : "Insert") From Clipboard", width: 250, height: 50, cornerRadius: 10, color: .highlightButton) {
                                 pasteFromClipboard()
                             }
-
+                            
                             Spacer()
                         }
                         Spacer().frame(height: 20)
@@ -94,14 +112,25 @@ struct AISettingsSetupView : View {
             .onAppear {
                 Settings.current.load()
                 selectedClientId = Settings.current.currentAIClientId?.rawValue ?? AIClientId.gemini.rawValue
-                models = AIClient.shared.models
-                selectedModel = models.first(where: {$0.id == Settings.current.currentAIModel})?.name ?? models.first!.name
-                readApiKey()
+                selectClient(clientChanged: false)
             }
             .onDisappear {
                 Settings.current.save()
             }
         }
+    }
+        
+    func selectClient(clientChanged: Bool) {
+        models = AIClient.shared.models
+        powerOptions =  AIPower.allCases.filter{AIClient.shared.powerOptions.contains($0)}
+        if clientChanged {
+            selectedModel = models.first(where: {$0.id == Settings.current.currentAIModel})?.name ?? models.first!.name
+            selectedPower = (AIClient.shared.powerOptions.first ?? .unavailable).rawValue
+        } else {
+            selectedModel = Settings.current.currentAIModel
+            selectedPower = Settings.current.currentAIPower.rawValue
+        }
+        readApiKey()
     }
     
     var keyChainKey: String {

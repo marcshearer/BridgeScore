@@ -42,6 +42,7 @@ enum UserDefault: String, CaseIterable {
     
     case settingsCurrentAIClientId
     case settingsCurrentAIModel
+    case settingsCurrentAIPower
     
     public var defaultValue: Any? {
         switch self {
@@ -113,6 +114,8 @@ enum UserDefault: String, CaseIterable {
             return AIClientId.gemini.rawValue
         case .settingsCurrentAIModel:
             return "gemini-helium"
+        case .settingsCurrentAIPower:
+            return AIPower.low.rawValue
 #else
         default:
             return ""

@@ -277,6 +277,7 @@
 /* Begin PBXFileReference section */
 		B20054E030E377AB00D75DFA /* Partnership System View.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Partnership System View.swift"; sourceTree = "<group>"; };
 		B20054E230E3780000D75DFA /* Partnership System.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Partnership System.swift"; sourceTree = "<group>"; };
+		B20054E430E51EBB00D75DFA /* BridgeScore Version 10.xcdatamodel */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcdatamodel; path = "BridgeScore Version 10.xcdatamodel"; sourceTree = "<group>"; };
 		B20095DE2D4A00830051B8E3 /* Intent Actions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Intent Actions.swift"; sourceTree = "<group>"; };
 		B2029F732FAB4D1F00634061 /* Insight Column.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Insight Column.swift"; sourceTree = "<group>"; };
 		B2029F752FAB4D6C00634061 /* Report.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Report.swift; sourceTree = "<group>"; };
@@ -315,7 +316,6 @@
 		B22F55442A9CF33F0058443D /* Hand Viewer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Hand Viewer.swift"; sourceTree = "<group>"; };
 		B2356FA32D511E2700FC7376 /* Widget Graph.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Widget Graph.swift"; sourceTree = "<group>"; };
 		B23A380130DE349600CEB323 /* Key Chain.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Key Chain.swift"; sourceTree = "<group>"; };
-		B23A380430DE355C00CEB323 /* BridgeScore Version 8.xcdatamodel */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcdatamodel; path = "BridgeScore Version 8.xcdatamodel"; sourceTree = "<group>"; };
 		B23A380530DFA32500CEB323 /* AI Export View.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AI Export View.swift"; sourceTree = "<group>"; };
 		B23A380730DFA4E900CEB323 /* AI PDF Container.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AI PDF Container.swift"; sourceTree = "<group>"; };
 		B23A380930E1A12100CEB323 /* AI Muse Client.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AI Muse Client.swift"; sourceTree = "<group>"; };
@@ -323,8 +323,6 @@
 		B23ADBED27B1CC68001B6B38 /* Notes.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = Notes.txt; sourceTree = "<group>"; };
 		B23ADBF127B25356001B6B38 /* List Tile View.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "List Tile View.swift"; sourceTree = "<group>"; };
 		B23ADBF327B28D68001B6B38 /* Local Authentication.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "Local Authentication.swift"; sourceTree = "<group>"; };
-		B23DCA0B2FD2D80A00E92FB4 /* BridgeScore Version 2.xcdatamodel */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcdatamodel; path = "BridgeScore Version 2.xcdatamodel"; sourceTree = "<group>"; };
-		B23DCA0C2FD2DC1D00E92FB4 /* BridgeScore Version 3.xcdatamodel */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcdatamodel; path = "BridgeScore Version 3.xcdatamodel"; sourceTree = "<group>"; };
 		B23F362B2FB04AA6009C2AA9 /* Insights Storage View.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Insights Storage View.swift"; sourceTree = "<group>"; };
 		B23F362D2FB0DAF7009C2AA9 /* Insights Calculated View.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Insights Calculated View.swift"; sourceTree = "<group>"; };
 		B23F362F2FB0DB3D009C2AA9 /* Insights Sort Level View.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Insights Sort Level View.swift"; sourceTree = "<group>"; };
@@ -338,7 +336,6 @@
 		B24972EA30DAC8F80009888D /* AI Analysis Managed Object.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AI Analysis Managed Object.swift"; sourceTree = "<group>"; };
 		B24972EC30DACA640009888D /* AI Analysis View Model.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AI Analysis View Model.swift"; sourceTree = "<group>"; };
 		B24972EE30DADC8F0009888D /* AI Config.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "AI Config.swift"; sourceTree = "<group>"; };
-		B24972F130DBA6D10009888D /* BridgeScore Version 7.xcdatamodel */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcdatamodel; path = "BridgeScore Version 7.xcdatamodel"; sourceTree = "<group>"; };
 		B24BA1E62F73ABEF00A92738 /* Auto Complete View.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Auto Complete View.swift"; sourceTree = "<group>"; };
 		B24BC3A027F42DD200576D50 /* Scorecard Filter Values.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Scorecard Filter Values.swift"; sourceTree = "<group>"; };
 		B24BC3A227F42EEA00576D50 /* Flags.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Flags.swift; sourceTree = "<group>"; };
@@ -402,7 +399,6 @@
 		B26BCE602799AED700B73501 /* Input Title.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "Input Title.swift"; sourceTree = "<group>"; };
 		B26BCE612799AED700B73501 /* Separator.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = Separator.swift; sourceTree = "<group>"; };
 		B26BCE6E279AEB6C00B73501 /* Scorecard List View.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Scorecard List View.swift"; sourceTree = "<group>"; };
-		B26BCE71279B188600B73501 /* BridgeScore.xcdatamodel */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcdatamodel; path = BridgeScore.xcdatamodel; sourceTree = "<group>"; };
 		B26BCE73279B236F00B73501 /* Layout Managed Object.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = "Layout Managed Object.swift"; sourceTree = "<group>"; };
 		B26BCE75279BEBA500B73501 /* Scorecard Managed Object.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Scorecard Managed Object.swift"; sourceTree = "<group>"; };
 		B26BE13C2FA7A97E0002DA80 /* Key Detector.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Key Detector.swift"; sourceTree = "<group>"; };
@@ -421,9 +417,6 @@
 		B28E2B1D27C6A582002A9EE2 /* Input Float.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Input Float.swift"; sourceTree = "<group>"; };
 		B28E4EE727B55F9A0059819C /* Backup.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = Backup.swift; sourceTree = "<group>"; };
 		B28E4EE927B566300059819C /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
-		B291525A2FD7672600886446 /* BridgeScore Version 4.xcdatamodel */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcdatamodel; path = "BridgeScore Version 4.xcdatamodel"; sourceTree = "<group>"; };
-		B291525B2FD7C89800886446 /* BridgeScore Version 5.xcdatamodel */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcdatamodel; path = "BridgeScore Version 5.xcdatamodel"; sourceTree = "<group>"; };
-		B291525C2FD7FBDC00886446 /* BridgeScore Version 6.xcdatamodel */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcdatamodel; path = "BridgeScore Version 6.xcdatamodel"; sourceTree = "<group>"; };
 		B29BBA772D33D0A10032BC2F /* Scorecard Type Classes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Scorecard Type Classes.swift"; sourceTree = "<group>"; };
 		B29BBA792D33D1540032BC2F /* Contract Classes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Contract Classes.swift"; sourceTree = "<group>"; };
 		B2A2053427AFC2E400C83C88 /* Player Setup View.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Player Setup View.swift"; sourceTree = "<group>"; };
@@ -1664,17 +1657,10 @@
 		B26BCE70279B188600B73501 /* BridgeScore.xcdatamodeld */ = {
 			isa = XCVersionGroup;
 			children = (
+				B20054E430E51EBB00D75DFA /* BridgeScore Version 10.xcdatamodel */,
 				B23A380B30E21C7F00CEB323 /* BridgeScore Version 9.xcdatamodel */,
-				B23A380430DE355C00CEB323 /* BridgeScore Version 8.xcdatamodel */,
-				B24972F130DBA6D10009888D /* BridgeScore Version 7.xcdatamodel */,
-				B291525C2FD7FBDC00886446 /* BridgeScore Version 6.xcdatamodel */,
-				B291525B2FD7C89800886446 /* BridgeScore Version 5.xcdatamodel */,
-				B291525A2FD7672600886446 /* BridgeScore Version 4.xcdatamodel */,
-				B23DCA0C2FD2DC1D00E92FB4 /* BridgeScore Version 3.xcdatamodel */,
-				B23DCA0B2FD2D80A00E92FB4 /* BridgeScore Version 2.xcdatamodel */,
-				B26BCE71279B188600B73501 /* BridgeScore.xcdatamodel */,
 			);
-			currentVersion = B23A380B30E21C7F00CEB323 /* BridgeScore Version 9.xcdatamodel */;
+			currentVersion = B20054E430E51EBB00D75DFA /* BridgeScore Version 10.xcdatamodel */;
 			path = BridgeScore.xcdatamodeld;
 			sourceTree = "<group>";
 			versionGroupType = wrapper.xcdatamodel;

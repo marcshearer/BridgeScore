@@ -13,6 +13,7 @@ import SwiftUI
     
     public var providerName: String { "Open AI (\(model))" }
     public var clientId: AIClientId { AIClientId.openAI }
+    public var powerOptions: [AIPower] = [] // Default first
     public let models: [(String,String)] = [("gpt-5.4",         "GPT"),
                                             ("gpt-5.4-mini",    "GPT Mini")]
     

@@ -24,6 +24,7 @@ struct BiddingEditorView: View {
     @State var dealer: Seat
     @Binding var boardNumber: Int
     @State var editBidding: Bool = false
+    @State private var overlayAnalysis: OverlayAnalysis? = nil
     var cancelEdit: ((Bool)->())
     @Namespace private var biddingViewerNameSpace
     @FocusState var focusedField: BiddingFocusField?
@@ -38,7 +39,7 @@ struct BiddingEditorView: View {
                         Spacer().frame(height: 20).layoutPriority(2)
                         Spacer()
                         
-                        BiddingViewer(state: state, bids: bids, focusedField: $focusedField, sitting: $sitting, boardNumber: $boardNumber, editBidding: $editBidding, canEditBidding: Binding.constant(false), cancelEdit: cancelEdit)
+                        BiddingViewer(state: state, bids: bids, focusedField: $focusedField, sitting: $sitting, boardNumber: $boardNumber, editBidding: $editBidding, canEditBidding: Binding.constant(false), overlayAnalysis: $overlayAnalysis, cancelEdit: cancelEdit)
                             .matchedGeometryEffect(id: BiddingId.biddingViewer, in: biddingViewerNameSpace, anchor: .topTrailing, isSource: true)
                             .frame(width: 300)
                             .frame(maxHeight: 260)

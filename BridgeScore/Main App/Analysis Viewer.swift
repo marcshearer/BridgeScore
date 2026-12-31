@@ -73,6 +73,11 @@ class AnalysisData : ObservableObject, Identifiable {
     }
 }
 
+public enum OverlayAnalysis {
+    case doubleDummy
+    case ai
+}
+
 struct AnalysisViewer: View {
     @Environment(\.presentationMode) var presentationMode: Binding<PresentationMode>
     let scorecard = Scorecard.current.scorecard!
@@ -94,10 +99,10 @@ struct AnalysisViewer: View {
     @Binding var dismissView: Bool
     @State var editBidding: Bool = false
     var canEditBidding: Binding<Bool> { Binding { traveller.rankingNumber == handTraveller.rankingNumber } set: { (_) in } }
-    @State var analyseDD: Bool = false
-    @State var allowDDAnalysis: Bool = true
-    @State var aiAnalysis: Bool = false
     @StateObject var bids = Auction()
+    @State private var bodyFrame: CGRect = .zero
+    @State private var analysisFrame: CGRect = .zero
+    @State private var overlayAnalysis: OverlayAnalysis? = nil
     
     init(board: BoardViewModel, traveller: TravellerViewModel, sitting: Seat, frame: CGRect, initialYOffset: CGFloat, dismissView: Binding<Bool>) {
         self._analysisData = StateObject(wrappedValue: AnalysisData(analysis: Scorecard.current.analysis(board: board, traveller: traveller, sitting: sitting), otherAnalysis: nil))
@@ -118,8 +123,8 @@ struct AnalysisViewer: View {
             HStack {
                 Spacer().layoutPriority(999)
                 ZStack {
-                    AnalysisBanner(state: state, nextTraveller: nextTraveller, updateOptions: updateAnalysisData, board: $board, traveller: $traveller, handTraveller: $handTraveller, sitting: $sitting, rotated: $rotated, initialSitting: $initialSitting, summaryMode: $summaryMode, stopEdit: $stopEdit, responsiblePicker: $responsiblePicker, aiAnalysis: $aiAnalysis, dismissView: $dismissView)
-                        //.zIndex(3) removed to allow it to be blacked out in edit bidding and DD analysis
+                    AnalysisBanner(state: state, nextTraveller: nextTraveller, updateOptions: updateAnalysisData, board: $board, traveller: $traveller, handTraveller: $handTraveller, sitting: $sitting, rotated: $rotated, initialSitting: $initialSitting, summaryMode: $summaryMode, stopEdit: $stopEdit, responsiblePicker: $responsiblePicker, overlayAnalysis: $overlayAnalysis, dismissView: $dismissView)
+                        .zIndex(3)
                     VStack {
                         Spacer().frame(height: 88)
                         GeometryReader { bodyGeometry in
@@ -127,7 +132,7 @@ struct AnalysisViewer: View {
                                 HStack(spacing: 0) {
                                     Spacer().frame(width: 8)
                                     let handWidth = bodyGeometry.size.height * 0.8
-                                    HandViewer(state: state, board: $board, traveller: $handTraveller, bids: bids, sitting: $sitting, rotated: $rotated, stopEdit: $stopEdit, editBidding: $editBidding, canEditBidding: canEditBidding, analyseDD: $analyseDD, allowDDAnalysis: $allowDDAnalysis, showOptimal: true)
+                                    HandViewer(state: state, board: $board, traveller: $handTraveller, bids: bids, sitting: $sitting, rotated: $rotated, stopEdit: $stopEdit, editBidding: $editBidding, canEditBidding: canEditBidding, overlayAnalysis: $overlayAnalysis, showOptimal: true)
                                         .cornerRadius(analysisCornerSize)
                                         .ignoresSafeArea(.keyboard)
                                         .frame(width: handWidth)
@@ -153,34 +158,30 @@ struct AnalysisViewer: View {
                                             }
                                         }
                                         .frame(width: bodyGeometry.size.width - 24 - handWidth)
-                                        
-                                        .overlayFullScreen(isPresented: $editBidding, onDismiss: {
-                                            // Backstop in case handler not called - e.g. escape from TextView
-                                            bids.set(from: traveller.playData, sitting: sitting, dealer: board.dealer)
-                                            bids.set(inEditMode: false)
-                                        }) {
-                                            ShowEditBidding(state: state, bids: bids, board: $board, traveller: $traveller, sitting: $sitting, dealer: board.dealer, boardNumber: $board.boardNumber, editBidding: $editBidding, frames: getFrames(bodyGeometry: bodyGeometry, analysisGeometry: analysisGeometry))
-                                        
-                                        }
-                                        .overlayFullScreen(isPresented: $analyseDD, onDismiss: {
-                                            // Backstop in case handler not called - e.g. escape from TextView
-                                            allowDDAnalysis = true
-                                            state.update(from: handTraveller)
-                                        }) {
-                                            ShowDDAnalysis(state: state, board: $board, myTraveller: $traveller, selectedTraveller: $handTraveller, allowDDAnalysis: $allowDDAnalysis, analyseDD: $analyseDD, sitting: $sitting, frames: getFrames(bodyGeometry: bodyGeometry, analysisGeometry: analysisGeometry))
-                                        }
-                                        .overlayFullScreen(isPresented: $aiAnalysis, onDismiss: {
-                                        }) {
-                                            let playerName = traveller.ranking(seat: sitting)!.players[sitting]!
-                                            ShowAIAnalysis(state: state, board: $board, traveller: $handTraveller, playerName: playerName, aiAnalysis: $aiAnalysis, frames: getFrames(bodyGeometry: bodyGeometry, analysisGeometry: analysisGeometry))
-                                        }
+                                        .onGeometryChange(for: CGRect.self) { proxy in
+                                            proxy.frame(in: .named("AnalysisView"))
+                                        } action: { frame in analysisFrame = frame }
                                     }
                                 }
                                 Spacer().frame(height: 8)
                             }
+                            .onGeometryChange(for: CGRect.self) { proxy in
+                                proxy.frame(in: .named("AnalysisView"))
+                            } action: { frame in bodyFrame = frame }
                         }
                     }
                 }
+                .overlayFullScreen(isPresented: $editBidding, onDismiss: {
+                    // Backstop in case handler not called - e.g. escape from TextView
+                    bids.set(from: traveller.playData, sitting: sitting, dealer: board.dealer)
+                    bids.set(inEditMode: false)
+                }) {
+                    ShowEditBidding(state: state, bids: bids, board: $board, traveller: $traveller, sitting: $sitting, dealer: board.dealer, boardNumber: $board.boardNumber, editBidding: $editBidding, frames: getFrames())
+                        .zIndex(4)
+                }
+                .overlayFullScreenEnum(item: $overlayAnalysis, content: { analysis in
+                    OverlayAnalysisView(overlayAnalysis: $overlayAnalysis, state: state, board: $board, myTraveller: $traveller, selectedTraveller: $handTraveller, sitting: $sitting, frames: getFrames())
+                })
                 .interactiveDismissDisabled()
                 .background(Palette.windowBackground.background)
                 .cornerRadius(10)
@@ -222,9 +223,7 @@ struct AnalysisViewer: View {
         .statusBar(hidden: true)
     }
     
-    func getFrames(bodyGeometry: GeometryProxy, analysisGeometry: GeometryProxy) -> (CGRect, CGRect) {
-        let bodyFrame = bodyGeometry.frame(in: .global)
-        let analysisFrame = analysisGeometry.frame(in: .global)
+    func getFrames() -> (CGRect, CGRect) {
         let frame = CGRect(x: analysisFrame.minX, y: bodyFrame.minY, width: analysisFrame.width - 8, height: analysisFrame.height)
         let bannerFrame = CGRect(x: bodyFrame.minX, y: bodyFrame.minY - 88, width: bodyFrame.width, height: 80)
         return (frame, bannerFrame)
@@ -275,62 +274,70 @@ struct AnalysisViewer: View {
         }
     }
     
-    struct ShowDDAnalysis : View {
+    struct OverlayAnalysisView : View {
+        @Binding var overlayAnalysis: OverlayAnalysis?
         let state: HandState
         @Binding var board: BoardViewModel
         @Binding var myTraveller: TravellerViewModel
         @Binding var selectedTraveller: TravellerViewModel
-        @Binding var allowDDAnalysis: Bool
-        @Binding var analyseDD: Bool
         @Binding var sitting: Seat
+        @State var isVisible = false
+        @State private var playerName: String = ""
+        
         var frames: (frame: CGRect, bannerFrame: CGRect)
-        
-        @State var isVisible: Bool = false
-        
-        var body: some View {
-            AnalysisRightHandView(isVisible: $isVisible, frame: frames.frame, bannerFrame: frames.bannerFrame) {
-                DDAnalysisView(state: state, board: $board, myTraveller: $myTraveller, selectedTraveller: $selectedTraveller, sitting: $sitting) {
-                    isVisible = false
-                    Utility.executeAfter(delay: 1) {
-                        // Wait for dismiss animation to complete
-                        withAnimation(.easeInOut(duration: 0.5)) {
-                            analyseDD = false
-                            state.update(from: selectedTraveller)
-                            state.inDoubleDummy = false
-                            allowDDAnalysis = true
-                        }
-                    }
-                }
-            }
-        }
-    }
-    
-    struct ShowAIAnalysis : View {
-        let state: HandState
-        @Binding var board: BoardViewModel
-        @Binding var traveller: TravellerViewModel
-        @State var playerName: String
-        @Binding var aiAnalysis: Bool
-        var frames: (frame: CGRect, bannerFrame: CGRect)
-        
-        @State var isVisible: Bool = false
         
         var body: some View {
             AnalysisRightHandView(isVisible: $isVisible, hideBanner: false, frame: frames.frame, bannerFrame: frames.bannerFrame) {
-                AIAnalysisView(state: state, traveller: $traveller, playerName: $playerName, perspective: .personal) {
-                    isVisible = false
-                    Utility.executeAfter(delay: 1) {
-                        // Wait for dismiss animation to complete
-                        withAnimation(.easeInOut(duration: 0.5)) {
-                            aiAnalysis = false
-                            state.aiPerspective = nil
+                Group {
+                    switch overlayAnalysis {
+                    case .ai:
+                        AIAnalysisView(state: state, traveller: $selectedTraveller, playerName: $playerName, perspective: .personal) {
+                            Utility.executeAfter(delay: 1) {
+                                // Wait for dismiss animation to complete
+                                withAnimation(.easeInOut(duration: 0.5)) {
+                                    overlayAnalysis = nil
+                                }
+                            }
                         }
+                        .task(id: selectedTraveller) {
+                            playerName = selectedTraveller.ranking(seat: sitting)!.players[sitting]!
+                        }
+                        .task(id: sitting) {
+                            playerName = selectedTraveller.ranking(seat: sitting)!.players[sitting]!
+                        }
+                    case .doubleDummy:
+                        DDAnalysisView(state: state, board: $board, myTraveller: $myTraveller, selectedTraveller: $selectedTraveller, sitting: $sitting) {
+                            Utility.executeAfter(delay: 1) {
+                                // Wait for dismiss animation to complete
+                                withAnimation(.easeInOut(duration: 0.5)) {
+                                    overlayAnalysis = nil
+                                }
+                            }
+                        }
+                    default:
+                        EmptyView()
+                            .onAppear {
+                                isVisible = false
+                            }
                     }
+                }
+                .transition(.opacity)
+                .id(overlayAnalysis)
+            }
+            .onChange(of: overlayAnalysis) { from, to in
+                // Tidy up on exit
+                switch from {
+                case .ai:
+                    state.aiPerspective = nil
+                case .doubleDummy:
+                    state.update(from: selectedTraveller)
+                default:
+                    break
                 }
             }
         }
     }
-    
+  
     struct AnalysisRightHandView<Content> : View where Content : View {
         @Environment(\.dismiss) var dismiss
         @Binding var isVisible: Bool
@@ -362,24 +369,26 @@ struct AnalysisViewer: View {
                                 }
                             }
                             .frame(width: frame.width + 16, height: frame.height + (hideBanner ? 96 : 8))
-                            .offset(x: frame.minX - 8, y: frame.minY - (hideBanner ? 88 : 0))
+                            .offset(x: frame.minX, y: frame.minY - (hideBanner ? 88 : 0))
                         }
                     }
                     if hideBanner {
-                    VStack {
-                        HStack {
-                            Color.black.opacity(hideBanner ? 0.65 : 0)
-                                .frame(width: bannerFrame.width - frame.width - 16, height: bannerFrame.height)
+                        VStack {
+                            HStack {
+                                Color.black.opacity(hideBanner ? 0.65 : 0)
+                                    .frame(width: bannerFrame.width - frame.width - 16, height: bannerFrame.height)
+                                Spacer()
+                            }
                             Spacer()
                         }
-                        Spacer()
-                    }
-                    .cornerRadius(8)
-                    .offset(x: bannerFrame.minX, y: bannerFrame.minY)
-                    .transition(.opacity)
+                        .cornerRadius(8)
+                        .offset(x: bannerFrame.minX, y: bannerFrame.minY)
+                        .transition(.opacity)
+                        .zIndex(4)
                     }
                 }
             }
+            .zIndex(4)
             .edgesIgnoringSafeArea(.all)
             .focusable(false)
             .onAppear {
@@ -418,7 +427,7 @@ struct AnalysisViewer: View {
         @Binding var summaryMode: Bool
         @Binding var stopEdit: Bool
         @Binding var responsiblePicker: Bool
-        @Binding var aiAnalysis: Bool
+        @Binding var overlayAnalysis: OverlayAnalysis?
         @Binding var dismissView: Bool
         @StateObject private var autoComplete = AutoComplete(list: AutoComplete.suitReplaceList(), consider: .trailingAlphaNumeric)
         @Namespace private var autoCompleteNameSpace
@@ -490,7 +499,7 @@ struct AnalysisViewer: View {
                                     .opacity(0.7)
                                 }
                                 Spacer().frame(width: 50)
-                                ButtonBar(state: state, nextTraveller: nextTraveller, otherTable: otherTable, save: save, board: $board, traveller: $handTraveller, sitting: $sitting, initialSitting: initialSitting, summaryMode: $summaryMode, aiAnalysis: $aiAnalysis, dismissView: $dismissView)
+                                ButtonBar(state: state, nextTraveller: nextTraveller, otherTable: otherTable, save: save, board: $board, traveller: $handTraveller, sitting: $sitting, initialSitting: initialSitting, summaryMode: $summaryMode, overlayAnalysis: $overlayAnalysis, dismissView: $dismissView)
                                 Spacer().frame(width: 20)
                             }
                             .font(bannerFont).foregroundColor(Palette.banner.text)
@@ -750,7 +759,7 @@ struct AnalysisViewer: View {
         @Binding var sitting: Seat
         @State var initialSitting: Seat
         @Binding var summaryMode: Bool
-        @Binding var aiAnalysis: Bool
+        @Binding var overlayAnalysis: OverlayAnalysis?
         @Binding var dismissView: Bool
         
         var body: some View {
@@ -766,14 +775,29 @@ struct AnalysisViewer: View {
                             }
                     }
                 }
+                
                 Spacer().frame(width: 20)
                 Button {
-                    aiAnalysis = true
+                    withAnimation(.easeInOut(duration: 0.5)) {
+                        overlayAnalysis = (overlayAnalysis == .doubleDummy ? nil : .doubleDummy)
+                    }
+                } label: {
+                    DoubleDummyIcon(size: 50)
+                }
+                .disabled(state.updatingAI)
+                .foregroundColor(Palette.banner.text.opacity(state.updatingAI ? 0.5 : 1))
+                
+                Spacer().frame(width: 20)
+                Button {
+                    withAnimation(.easeInOut(duration: 0.5)) {
+                        overlayAnalysis = (overlayAnalysis == .ai ? nil : .ai)
+                    }
                 } label: {
                     Image(systemName: "sparkles")
                 }
-                .disabled(state.updatingAI).foregroundColor(Palette.banner.text.opacity(state.updatingAI ? 0.5 : 1))
-                .foregroundColor(Palette.banner.text)
+                .disabled(state.updatingAI)
+                .foregroundColor(Palette.banner.text.opacity(state.updatingAI ? 0.5 : 1))
+                
                 Spacer().frame(width: 20)
                 Button {
                     save()
@@ -783,6 +807,7 @@ struct AnalysisViewer: View {
                 }
                 .disabled(board.boardIndex <= 1 || state.updatingAI).foregroundColor(Palette.banner.text.opacity(board.boardIndex <= 1 || state.updatingAI ? 0.5 : 1))
                 .foregroundColor(Palette.banner.text.opacity(board.boardIndex <= 1 ? 0.5 : 1))
+                
                 Spacer().frame(width: 20)
                 Button {
                     save()
@@ -791,6 +816,7 @@ struct AnalysisViewer: View {
                     Image(systemName: "forward.frame")
                 }
                 .disabled(board.boardIndex >= boards || state.updatingAI).foregroundColor(Palette.banner.text.opacity(board.boardIndex >= boards || state.updatingAI ? 0.5 : 1))
+                
                 Spacer().frame(width: 20)
                 Button {
                     save()
@@ -955,8 +981,8 @@ struct AnalysisViewer: View {
         var body: some View {
             let columns = [GridItem(.fixed(50), spacing: 0),
                            GridItem(.fixed(50), spacing: 0),
-                           GridItem(.fixed(80), spacing: 0),
-                           GridItem(.flexible(minimum: 100), spacing: 0),
+                           GridItem(.fixed(90), spacing: 0),
+                           GridItem(.flexible(minimum: 90), spacing: 0),
                            GridItem(.fixed(90), spacing: 0),
                            GridItem(.fixed(130), spacing: 0)]
             
@@ -1354,8 +1380,8 @@ struct AnalysisViewer: View {
             let columns = Array(repeating: GridItem(.fixed(CGFloat(305/allMethods.count)), spacing: 0), count: allMethods.count)
             let headerColumns = [GridItem(.fixed(180), spacing: 0)] + columns
             let bodyColumns = [GridItem(.fixed(105), spacing: 0),
-                               GridItem(.fixed(40), spacing: 0),
-                               GridItem(.fixed(35), spacing: 0)] + columns
+                               GridItem(.fixed(43), spacing: 0),
+                               GridItem(.fixed(32), spacing: 0)] + columns
             ZStack {
                 VStack {
                     UnevenRoundedRectangle(cornerRadii: .init(topLeading: analysisCornerSize), style: .continuous)

@@ -12,6 +12,7 @@ protocol AIClientProtocol {
     var providerName: String { get }
     var clientId: AIClientId { get }
     var instructVersion: Int { get }
+    var powerOptions: [AIPower] { get }
     var models: [(String, String)] { get } // (id, name)
     
     func analyseBoard(_ payload: String, model: String?, perspective: AIPerspective, scorecardData: Scorecard, playerName: String, sitting: Seat, playerRole: PlayerRole) async throws -> (String, Bool)
@@ -44,4 +45,11 @@ enum AIClientId: String, CaseIterable {
     case claude = "Claude"
     case openAI = "Open AI"
     case muse = "Muse"
+}
+
+public enum AIPower : String, CaseIterable {
+    case low = "Low"
+    case medium = "Medium"
+    case high = "High"
+    case unavailable = "Unavailable"
 }

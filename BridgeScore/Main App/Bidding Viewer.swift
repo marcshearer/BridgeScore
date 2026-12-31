@@ -399,6 +399,7 @@ struct BiddingViewer : View {
     @Binding var boardNumber: Int
     @Binding var editBidding: Bool
     @Binding var canEditBidding: Bool
+    @Binding var overlayAnalysis: OverlayAnalysis?
     var font: Font = .title2
     var cancelEdit: ((Bool)->())? = nil
      
@@ -411,7 +412,7 @@ struct BiddingViewer : View {
                         BiddingViewerTitles(sitting: $sitting, boardNumber: $boardNumber)
                         BiddingViewerBids(state: state, bids: bids, focusedField: _focusedField, sitting: $sitting, boardNumber: $boardNumber, cancelEdit: cancelEdit)
                     }
-                    if (bids.isEmpty || bids.manualAuction) && !bids.inEditMode && canEditBidding && !state.inDoubleDummy {
+                    if (bids.isEmpty || bids.manualAuction) && !bids.inEditMode && canEditBidding && overlayAnalysis == nil {
                         Spacer()
                         Button {
                             var transaction = Transaction()

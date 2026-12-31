@@ -50,7 +50,7 @@ struct DDAnalysisView : View {
     
     var body: some View {
         VStack(spacing: 0) {
-            Spacer().frame(height: bannerHeight + bannerBottom)
+            Spacer().frame(height: 10)
             VStack(spacing: 0) {
                 if state.ddState == .ready || state.ddState == .editing {
                     DDAnalysisParametersView(state: state, board: $board, selectedTraveller: $selectedTraveller, myTraveller: $myTraveller, updateTraveller: state.chooseMatchingTraveller)
@@ -83,6 +83,10 @@ struct DDAnalysisView : View {
                 Spacer()
             }
         }
+        .onChange(of: selectedTraveller) {
+            initialised = false
+            state.ddRecalculate += 1
+        }
         .background {
             if state.ddState != .editing {
                 KeyInterceptor(ignoreKeys: Binding.constant(false)) { key in
@@ -107,15 +111,15 @@ struct DDAnalysisView : View {
                 initialised = true
                 state.ddState = .calculating
                 state.ddSelected = nil
+                state.ddDiverged = nil
                 if let vulnerability = board.vulnerability.ddsVulnerability {
-                    await state.ddAnalysis.analyseDeal(pbn: state.deal.pbn, vulnerability: vulnerability)
-                    state.tricksMade = state.ddAnalysis.table[state.contract.suit]?[state.declarer] ?? 0
+                    await state.ddDealAnalysis.analyseDeal(pbn: state.deal.pbn, vulnerability: vulnerability)
+                    state.tricksMade = state.ddDealAnalysis.table[state.contract.suit]?[state.declarer] ?? 0
                 }
                 do {
                     try await state.buildTricksFromDoubleDummy(board: board, selectedTraveller: $selectedTraveller, myTraveller: myTraveller, sitting: sitting)
                 } catch {
                     // TODO: - should probably handle this
-                    fatalError()
                 }
                 state.ddState = .ready
             }
@@ -328,10 +332,11 @@ struct DDAnalysisPlayerView : View {
     let state: HandState
     @Binding var board: BoardViewModel
     @Binding var traveller: TravellerViewModel
+    @State private var overlayAnalysis: OverlayAnalysis? = nil
     
     var body: some View {
         DDAnalysisWrapperView {
-            HandViewPlayerBar(state: state, board: $board, traveller: $traveller, inDoubleDummy: true)
+            HandViewPlayerBar(state: state, board: $board, traveller: $traveller, overlayAnalysis: $overlayAnalysis, inDoubleDummy: true)
         }
         .frame(height: 50)
     }

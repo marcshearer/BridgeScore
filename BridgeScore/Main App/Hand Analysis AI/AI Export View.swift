@@ -25,6 +25,7 @@ struct AIBoardPdfSheetView : View {
     var playerName: String
     var pageType: AIExportPageType = .only
     @State var aiAnalysis: AIAnalysisViewModel? = nil
+    @State private var overlayAnalysis: OverlayAnalysis? = nil
     @State var model: String = ""
     
     @State var travellers: [TravellerExtension] = []
@@ -68,7 +69,7 @@ struct AIBoardPdfSheetView : View {
             if pageType != .continuation {
                 HStack {
                     Spacer()
-                    HandViewer(state: state, board: Binding.constant(board), traveller: Binding.constant(traveller), bids: bids, sitting: Binding.constant(sitting), rotated: Binding.constant(0), stopEdit: Binding.constant(false), editBidding: Binding.constant(false), canEditBidding: Binding.constant(false), analyseDD: Binding.constant(false), allowDDAnalysis: Binding.constant(false), showOptimal: true)
+                    HandViewer(state: state, board: Binding.constant(board), traveller: Binding.constant(traveller), bids: bids, sitting: Binding.constant(sitting), rotated: Binding.constant(0), stopEdit: Binding.constant(false), editBidding: Binding.constant(false), canEditBidding: Binding.constant(false), overlayAnalysis: $overlayAnalysis, showOptimal: true)
                         .frame(width: 700, height: 700)
                     Spacer()
                 }

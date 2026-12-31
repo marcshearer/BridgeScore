@@ -492,6 +492,33 @@ extension Float {
         let number = NSNumber(value: rounded)
         return formatter.string(from: number)!
     }
+    
+    func rounded(places: Int) -> Float {
+        let scalar = Float(pow(10.0, Float(places)))
+        return (self * scalar).rounded() / scalar
+    }
+}
+
+extension Double {
+    
+    func toString(places: Int, exact: Bool = false) -> String {
+        let rounded = self.rounded(places: places)
+        let formatter = NumberFormatter()
+        formatter.numberStyle = .decimal
+        formatter.maximumFractionDigits = places
+        formatter.usesGroupingSeparator = false
+        if exact {
+            formatter.minimumFractionDigits = places
+        }
+        let number = NSNumber(value: rounded)
+        return formatter.string(from: number)!
+    }
+    
+    func rounded(places: Int) -> Double {
+        let scalar = Double(pow(10.0, Double(places)))
+        return (self * scalar).rounded() / scalar
+    }
+    
 }
 
 extension Decimal {
@@ -602,6 +629,33 @@ fileprivate struct OverlayFullScreenModifier<OverlayContent: View>: ViewModifier
     }
 }
 
+fileprivate struct OverlayFullScreenEnumModifier<OverlayContent: View, EnumType>: ViewModifier {
+    @Binding var item: EnumType?
+    let onDismiss: (() -> Void)?
+    @ViewBuilder let overlayContent: (EnumType?) -> OverlayContent
+    
+    func body(content: Content) -> some View {
+        content
+            .overlay {
+                if item != nil {
+                    GeometryReader { proxy in
+                        let globalOrigin = proxy.frame(in: .global).origin
+                        
+                        overlayContent(item)
+                            .containerRelativeFrame([.horizontal, .vertical])
+                            .frame(alignment: .topLeading)
+                            .offset(x: -globalOrigin.x, y: -globalOrigin.y)
+                    }
+                    .ignoresSafeArea()
+                    .zIndex(1)
+                    .onDisappear {
+                        onDismiss?()
+                    }
+                }
+            }
+    }
+}
+
 extension View {
     func overlayFullScreen<Content: View>(
         isPresented: Binding<Bool>,
@@ -611,6 +665,20 @@ extension View {
         modifier(
             OverlayFullScreenModifier(
                 isPresented: isPresented,
+                onDismiss: onDismiss,
+                overlayContent: content
+            )
+        )
+    }
+    
+    func overlayFullScreenEnum<Content: View, EnumType>(
+        item: Binding<EnumType?>,
+        onDismiss: (() -> Void)? = nil,
+        @ViewBuilder content: @escaping (EnumType?) -> Content
+    ) -> some View {
+        modifier(
+            OverlayFullScreenEnumModifier(
+                item: item,
                 onDismiss: onDismiss,
                 overlayContent: content
             )

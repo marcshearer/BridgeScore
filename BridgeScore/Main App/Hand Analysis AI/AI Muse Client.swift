@@ -13,6 +13,7 @@ import SwiftUI
     
     public var providerName: String { "Muse (\(model))" }
     public var clientId: AIClientId { AIClientId.muse }
+    public var powerOptions: [AIPower] = [] // Default first
     public let models: [(String,String)] = [("muse-spark-1.3",      "Spark"),
                                             ("muse-ember-1.1",      "Ember"),
                                             ("muse-wonder-1.0",     "Wonder")]

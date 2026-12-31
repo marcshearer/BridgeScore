@@ -13,6 +13,7 @@ import SwiftUI
     
     public var providerName: String { "Gemini (\(model))" }
     public var clientId: AIClientId { AIClientId.gemini }
+    public var powerOptions: [AIPower] = [.medium, .low, .high] // Default first
     public var models: [(String, String)] = [("gemini-helium",          "Helium"),
                                              ("gemini-3.8-flash",       "Flash"),
                                              ("gemini-3.5-flash-lite",  "Flash Lite")]
@@ -55,9 +56,9 @@ import SwiftUI
             ],
             "generationConfig": [
                 "temperature": 0.2, // Low temperature keeps analysis strictly factual
-                "maxOutputTokens": 2048,
+                "maxOutputTokens": Settings.current.currentAIPower.geminiMaxOutputTokens,
                 "thinkingConfig": [
-                    "thinkingBudget": 512
+                    "thinkingBudget": Settings.current.currentAIPower.geminiThinkingBudget
                 ]
             ]
         ]
@@ -88,5 +89,34 @@ import SwiftUI
         }
         
         return ("Error: Invalid response format", false)
+    }
+}
+
+extension AIPower {
+    
+    var geminiThinkingBudget : Int {
+        switch self {
+        case .low:
+            512
+        case .medium:
+            1024
+        case .high:
+            2048
+        default:
+            512
+        }
+    }
+    
+    var geminiMaxOutputTokens : Int {
+        switch self {
+        case .low:
+            1024
+        case .medium:
+            2048
+        case .high:
+            4096
+        default:
+            512
+        }
     }
 }

@@ -5,16 +5,18 @@
 //  Created by Marc Shearer on 21/12/2026.
 //
 
+import Foundation
+
 struct TravellerPayload: Codable {
-    var isUsersTable: Bool = false          // Highlights the user's table
-    var isTeamMatesTable: Bool = false      // Highlights team-mates table
+    var isUsersTable: Bool? = false         // Highlights the user's table
+    var isTeamMatesTable: Bool? = false     // Highlights team-mates table
     var contract: String = ""               // e.g. "4S", "3NTX", "Pass"
     var declarer: String = ""               // "N", "E", "S", "W"
     var openingLead: String? = nil          // e.g. "4C"
     var tricksMade: Int = 0                 // 0...13
     var nsScore: Int = 0                    // Standardize to NS perspective so comparisons are effortless
-    var nsMatchpointPercent: Double? = nil  // Useful for duplicate pairs
-    var nsImpDifference: Double? = nil      // Useful for IMP/Teams events
+    var nsMatchpointPercent: Decimal? = nil  // Useful for duplicate pairs
+    var nsImpDifference: Decimal? = nil      // Useful for IMP/Teams events
 }
 
 struct BoardAnalysisPayload: Codable {
@@ -22,8 +24,8 @@ struct BoardAnalysisPayload: Codable {
     var vulnerability: String = ""  // e.g. "-", "NS", "EW", "All"
     var handsPBN: String = ""
     var scoringMethod: String = ""  // "Matchpoints" or "IMPs"
-    var usersRole: String = ""         // "Declarer", "Dummy", "Defence"
-    var usersSeat: String = ""         // "N", "E", "S", "W"
+    var usersRole: String? = ""         // "Declarer", "Dummy", "Defence"
+    var usersSeat: String? = ""         // "N", "E", "S", "W"
     
     // Full room traveller (includes the user's table with isUsersTable == true)
     var travellers: [TravellerPayload] = []

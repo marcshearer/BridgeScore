@@ -30,7 +30,7 @@ import DDSKit
     
     // Double dummy
     var inDoubleDummy = false
-    var ddAnalysis = DealAnalysis()
+    var ddDealAnalysis = DealAnalysis()
     var ddManualAdjustments: Int = 0
     var ddDiverged: DDDiverged? = nil
     var ddChangeId = UUID()             // Used to trigger an update to the DD grid view
@@ -226,7 +226,6 @@ import DDSKit
                         PlayerBarMovements.forwardCard.move(state: self)
                     } catch {
                         // TODO Should handle this
-                        fatalError()
                     }
                 }
             }
@@ -292,12 +291,12 @@ import DDSKit
                     // Don't change any tricks / cards until we get to the skip point
                     
                     // Check projected scores for each card left in deal
-                    let playScores: DoubleDummyPlayScores = try await ddAnalysis.evaluatePosition(remainingDeal: deal, contract: contract, trickLeader: onLead, cardsOnTable: Array(trick.cards.prefix(cardNumber)), optimalOnly: false)
+                    let playScores: DoubleDummyPlayScores = try await ddDealAnalysis.evaluatePosition(remainingDeal: deal, contract: contract, trickLeader: onLead, cardsOnTable: Array(trick.cards.prefix(cardNumber)), optimalOnly: false)
                     trick.playScores[cardNumber] = playScores
                     
                     // Calculate next card - start with any optimal card
                     var card = playScores.anyOptimal(preferHigh: sitting.pair == onLead.offset(by: cardNumber).pair)!
-                    if ddDiverged == nil && cardNumber < trick.cards.count || cardsPlayed == 0 {
+                    if ddDiverged == nil && (cardNumber < trick.cards.count || cardsPlayed == 0) {
                         // Still convergent and have a next card - check if it is optimal
                         var nextCard: Card
                         if cardsPlayed == 0 && lead.suit != .blank {

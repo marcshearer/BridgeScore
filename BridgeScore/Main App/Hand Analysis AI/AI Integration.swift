@@ -39,24 +39,24 @@ import SwiftUI
             payload.vulnerability = board.vulnerability.full
             payload.handsPBN = deal.pbn
             payload.scoringMethod = (scoreType == .percent ? "Matchpoints" : (scoreType == .imp ? "IMPs" : "Other"))
-            payload.usersSeat = sitting.short
-            payload.usersRole = (sitting == traveller.declarer ? "Declarer" : (sitting == traveller.declarer.partner ? "Dummy" : "Defence"))
+            payload.usersSeat = perspective == .personal ? sitting.short : nil
+            payload.usersRole = perspective == .personal ? (sitting == traveller.declarer ? "Declarer" : (sitting == traveller.declarer.partner ? "Dummy" : "Defence")) : nil
             
             let travellers = Scorecard.current.travellers(board: boardIndex, session: board.session)
             
             payload.travellers = []
             for otherTraveller in travellers {
                 var travellerPayload = TravellerPayload()
-                travellerPayload.isUsersTable = (traveller == otherTraveller)
-                travellerPayload.isTeamMatesTable = (traveller != otherTraveller && traveller.ranking(seat: sitting) == otherTraveller.ranking(seat: sitting.equivalent))
+                travellerPayload.isUsersTable = perspective == .personal ? (traveller == otherTraveller) : nil
+                travellerPayload.isTeamMatesTable = perspective == .personal ? (traveller != otherTraveller && traveller.ranking(seat: sitting) == otherTraveller.ranking(seat: sitting.equivalent)) : nil
                 travellerPayload.contract = otherTraveller.contract.compactCharacters
                 travellerPayload.declarer = player(seat: otherTraveller.declarer, mySeat: sitting)
                 travellerPayload.openingLead = otherTraveller.lead.string
                 travellerPayload.tricksMade = otherTraveller.tricksMade
                 travellerPayload.nsScore = otherTraveller.points(sitting: .north)
-                let score = Double(otherTraveller.nsScore.toString(places: scoreType == .percent ? 1 : 0))!
-                travellerPayload.nsMatchpointPercent = (scoreType == .percent ? score : nil)
-                travellerPayload.nsImpDifference = (scoreType == .imp ? score : nil)
+                let score = otherTraveller.nsScore.toString(places: scoreType == .percent ? 1 : 0)
+                travellerPayload.nsMatchpointPercent = (scoreType == .percent ? Decimal(string: score) : nil)
+                travellerPayload.nsImpDifference = (scoreType == .imp ? Decimal(string: score) : nil)
                 payload.travellers.append(travellerPayload)
             }
             
@@ -109,21 +109,7 @@ import SwiftUI
             let encoder = JSONEncoder()
             encoder.outputFormatting = [.sortedKeys]
             if let payloadData = try? encoder.encode(payload) {
-                if var json = try JSONSerialization.jsonObject(with: payloadData) as? [String: Any] {
-                    if perspective == .wholeField {
-                        json.removeValue(forKey: "mySeat")
-                        json.removeValue(forKey: "myRole")
-                        if var travellers = json["travellers"] as? [[String: Any]] {
-                            for i in travellers.indices {
-                                travellers[i].removeValue(forKey: "isCurrentPair")
-                            }
-                            json["travellers"] = travellers
-                        }
-                    }
-                    if let payloadData = try? JSONSerialization.data(withJSONObject: json, options: [.sortedKeys]) {
-                        payloadJSON = String(data: payloadData, encoding: .utf8) ?? "{}"
-                    }
-                }
+                payloadJSON = String(data: payloadData, encoding: .utf8) ?? "{}"
             }
             
         } catch {

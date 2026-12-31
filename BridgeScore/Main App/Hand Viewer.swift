@@ -17,15 +17,14 @@ struct HandViewerForm: View {
     @State var rotated = 0
     @State var editBidding = false
     @State var canEditBidding = false
-    @State var analyseDD = false
-    @State var allowDDAnalysis = true
     @StateObject var bids = Auction()
+    @State private var overlayAnalysis: OverlayAnalysis? = nil
     
     var body: some View {
         
         StandardView("HandViewerForm") {
             VStack {
-                HandViewer(state: state, board: $board, traveller: $traveller, bids: bids, sitting: $sitting, rotated: $rotated, stopEdit: $stopEdit, editBidding: $editBidding, canEditBidding: $canEditBidding, analyseDD: $analyseDD, allowDDAnalysis: $allowDDAnalysis)
+                HandViewer(state: state, board: $board, traveller: $traveller, bids: bids, sitting: $sitting, rotated: $rotated, stopEdit: $stopEdit, editBidding: $editBidding, canEditBidding: $canEditBidding, overlayAnalysis: $overlayAnalysis)
                 Spacer().frame(height: 2)
                 HandViewButtonBar()
                 Spacer().frame(height: 2)
@@ -83,8 +82,7 @@ struct HandViewer: View {
     @Binding var stopEdit: Bool
     @Binding var editBidding: Bool
     @Binding var canEditBidding: Bool
-    @Binding var analyseDD: Bool
-    @Binding var allowDDAnalysis: Bool
+    @Binding var overlayAnalysis: OverlayAnalysis?
     var showOptimal: Bool = true
     @State var analysis = DealAnalysis()
     @FocusState var focusedField : BiddingFocusField?
@@ -99,7 +97,7 @@ struct HandViewer: View {
                     HStack(spacing: 10) {
                         HandViewBoardDetails(state: state, board:$board, traveller: $traveller)
                         HandViewHand(state: state, board: $board, traveller: $traveller, sitting: $sitting, player: .partner, rotated: $rotated)
-                        HandViewOptimum(state: state, board: $board, sitting: $sitting, analyseDD: $analyseDD, allowDDAnalysis: $allowDDAnalysis, editBidding: $editBidding)
+                        HandViewOptimum(state: state, board: $board, sitting: $sitting, editBidding: $editBidding)
                     }
                     HStack(spacing: 10) {
                         HandViewHand(state: state, board: $board, traveller: $traveller, sitting: $sitting, player: .lhOpponent, rotated: $rotated)
@@ -113,7 +111,7 @@ struct HandViewer: View {
                         HandViewHand(state: state, board: $board, traveller: $traveller, sitting: $sitting, player: .rhOpponent, rotated: $rotated)
                     }
                     HStack(spacing: 10) {
-                        BiddingViewer(state: state, bids: bids, focusedField: $focusedField, sitting: $sitting, boardNumber: $board.boardNumber, editBidding: $editBidding, canEditBidding: $canEditBidding, font: .title3)
+                        BiddingViewer(state: state, bids: bids, focusedField: $focusedField, sitting: $sitting, boardNumber: $board.boardNumber, editBidding: $editBidding, canEditBidding: $canEditBidding, overlayAnalysis: $overlayAnalysis, font: .title3)
                             .frame(maxWidth: .infinity)
                         HandViewHand(state: state, board: $board, traveller: $traveller, sitting: $sitting, player: .player, rotated: $rotated)
                             .frame(maxWidth: .infinity)
@@ -123,7 +121,7 @@ struct HandViewer: View {
                                     .overlay(RoundedRectangle(cornerRadius: 4).stroke(Palette.separator.background,  lineWidth: 2))
                                 if state.aiPerspective != .wholeField {
                                     VStack {
-                                        HandViewContract(state: state, sitting: $sitting)
+                                        HandViewContract(state: state, traveller: $traveller, sitting: $sitting)
                                         if state.showClaim || (state.bidAnnounce == "" && state.totalCardsPlayed != 0) {
                                             HandViewTrickCount(state: state, traveller: $traveller, sitting: $sitting)
                                         } else if state.bidAnnounce != "" {
@@ -133,7 +131,7 @@ struct HandViewer: View {
                                         }
                                         Spacer()
                                         if !state.inDoubleDummy && traveller.contract.level != .passout && state.tricks.count > 0 {
-                                            HandViewPlayerBar(state: state, board: $board, traveller: $traveller)
+                                            HandViewPlayerBar(state: state, board: $board, traveller: $traveller, overlayAnalysis: $overlayAnalysis)
                                                 .frame(height: 50)
                                         }
                                     }
@@ -763,6 +761,7 @@ struct HandViewPlayerBar: View {
     let state: HandState
     @Binding var board: BoardViewModel
     @Binding var traveller: TravellerViewModel
+    @Binding var overlayAnalysis: OverlayAnalysis?
     @State var sliderValue = 0.0
     var inDoubleDummy = false
     
@@ -1004,11 +1003,8 @@ struct HandViewPlay : View {
 }
 
 struct HandViewContract: View {
-    // Uses the state for the contract and declarer
-    // This will be the DD contract and declarer when
-    // in DD analysis mode
-    
     let state: HandState
+    @Binding var traveller: TravellerViewModel
     @Binding var sitting: Seat
     
     var body: some View {
@@ -1020,11 +1016,11 @@ struct HandViewContract: View {
                 VStack {
                     HStack {
                         Spacer()
-                        Text(state.contract.colorCompact)
-                        if state.contract.level != .passout {
+                        Text(traveller.contract.colorCompact)
+                        if traveller.contract.level != .passout {
                             HStack(spacing: 0) {
-                                Text("\(state.declarer.short) ")
-                                Text(state.madeString)
+                                Text("\(traveller.declarer.short) ")
+                                Text(traveller.madeString)
                             }
                         }
                         Spacer()
@@ -1032,12 +1028,12 @@ struct HandViewContract: View {
                     .foregroundColor(Palette.handTable.text).bold().font(bannerFont)
                     .frame(height: 40)
                     
-                    if state.contract.level != .passout && state.bidAnnounce.isEmpty && state.totalCardsPlayed == 0 {
+                    if traveller.contract.level != .passout && state.bidAnnounce.isEmpty && state.totalCardsPlayed == 0 {
                         Spacer().frame(height: 10)
                         HStack {
-                            if sitting.pair != state.declarer.pair {
+                            if sitting.pair != traveller.declarer.pair {
                                 Text("Defence")
-                            } else if sitting == state.declarer {
+                            } else if sitting == traveller.declarer {
                                 Text("Declarer")
                             } else {
                                 Text("Dummy")
@@ -1112,8 +1108,6 @@ struct HandViewOptimum: View {
     let state: HandState
     @Binding var board: BoardViewModel
     @Binding var sitting: Seat
-    @Binding var analyseDD: Bool
-    @Binding var allowDDAnalysis: Bool
     @Binding var editBidding: Bool
     
     var body: some View {
@@ -1167,20 +1161,6 @@ struct HandViewOptimum: View {
                                     .foregroundColor(Palette.handTable.contrastText)
                                 Spacer()
                             }.font(.title3)
-                        }
-                    }
-                    Spacer(minLength: 0)
-                    if allowDDAnalysis && !editBidding && state.aiPerspective == nil {
-                        Button {
-                            analyseDD = true
-                            allowDDAnalysis = false
-                        } label: {
-                            CenteredText("DD Analysis")
-                                .lineLimit(2)
-                                .font(mediumFont)
-                                .underline()
-                                .minimumScaleFactor(0.6)
-                                .foregroundColor(Palette.handTable.themeText)
                         }
                     }
                     Spacer(minLength: 0)

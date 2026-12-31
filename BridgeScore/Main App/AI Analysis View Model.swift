@@ -16,6 +16,7 @@ public class AIAnalysisViewModel : ObservableObject {
     @Published public var playerName: String
     @Published public var clientId: String = ""
     @Published public var model: String = ""
+    @Published public var power: AIPower = .unavailable
     @Published public var perspective: AIPerspective = .personal
     @Published public var instructVersion: Int = 0
     @Published public var text: String = ""
@@ -34,6 +35,7 @@ public class AIAnalysisViewModel : ObservableObject {
                 self.clientId != mo.clientId ||
                 self.model != mo.model ||
                 self.instructVersion != mo.instructVersion ||
+                self.power != mo.power ||
                 self.perspective != mo.perspective ||
                 self.text != mo.text ||
                self.date != mo.date {
@@ -51,10 +53,11 @@ public class AIAnalysisViewModel : ObservableObject {
         self.playerName = playerName
     }
     
-    convenience init(scorecard : ScorecardViewModel, boardIndex: Int, playerName: String, clientId: String, model: String, perspective: AIPerspective, instructVersion: Int, text: String) {
+    convenience init(scorecard : ScorecardViewModel, boardIndex: Int, playerName: String, clientId: String, model: String, power: AIPower, perspective: AIPerspective, instructVersion: Int, text: String) {
         self.init(scorecard: scorecard, boardIndex: boardIndex, playerName: playerName)
         self.clientId = clientId
         self.model = model
+        self.power = power
         self.perspective = perspective
         self.instructVersion = instructVersion
         self.text = text
@@ -63,7 +66,7 @@ public class AIAnalysisViewModel : ObservableObject {
     }
     
     public convenience init(scorecard: ScorecardViewModel, aiAnalysisMO: AIAnalysisMO) {
-        self.init(scorecard: scorecard, boardIndex: aiAnalysisMO.boardIndex, playerName: aiAnalysisMO.playerName, clientId: aiAnalysisMO.clientId, model: aiAnalysisMO.model, perspective: aiAnalysisMO.perspective, instructVersion: aiAnalysisMO.instructVersion, text: aiAnalysisMO.text)
+        self.init(scorecard: scorecard, boardIndex: aiAnalysisMO.boardIndex, playerName: aiAnalysisMO.playerName, clientId: aiAnalysisMO.clientId, model: aiAnalysisMO.model, power: aiAnalysisMO.power, perspective: aiAnalysisMO.perspective, instructVersion: aiAnalysisMO.instructVersion, text: aiAnalysisMO.text)
         self.aiAnalysisMO = aiAnalysisMO
         self.revert()
     }
@@ -78,6 +81,7 @@ public class AIAnalysisViewModel : ObservableObject {
             self.playerName = mo.perspective == .wholeField ? "" : mo.playerName
             self.clientId = mo.clientId
             self.model = mo.model
+            self.power = mo.power
             self.instructVersion = mo.instructVersion
             self.text = mo.text
             self.date = mo.date
@@ -91,6 +95,7 @@ public class AIAnalysisViewModel : ObservableObject {
         self.playerName = from.perspective == .wholeField ? "" : from.playerName
         self.clientId = from.clientId
         self.model = from.model
+        self.power = from.power
         self.instructVersion = from.instructVersion
         self.text = from.text
     }
@@ -102,6 +107,7 @@ public class AIAnalysisViewModel : ObservableObject {
         self.aiAnalysisMO!.playerName = (self.perspective == .wholeField ? "" : self.playerName)
         self.aiAnalysisMO!.clientId = self.clientId
         self.aiAnalysisMO!.model = self.model
+        self.aiAnalysisMO!.power = self.power
         self.aiAnalysisMO!.instructVersion = self.instructVersion
         self.aiAnalysisMO!.text = self.text
         self.aiAnalysisMO!.date = self.date
