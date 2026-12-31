@@ -52,7 +52,7 @@ struct ScorecardDetailView: View {
                 VStack(spacing: 0) {
                     
                     let bannerOptions = UndoManager.undoBannerOptions(canUndo: $canUndo, canRedo: $canRedo) + cancelOption()
-                    Banner(title: $title, alternateStyle: true, back: true, backText: cancelButton ? "Continue" : "Done", backAction: backAction, optionMode: .buttons, options: bannerOptions)
+                    Banner(title: $title, alternateStyle: true, back: true, backText: cancelButton ? "Continue" : "Done", backAction: backAction, escapeToDismiss: true, optionMode: .buttons, options: bannerOptions)
                     
                     ScrollView(showsIndicators: false) {
                         

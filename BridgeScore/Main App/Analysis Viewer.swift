@@ -79,7 +79,7 @@ public enum OverlayAnalysis {
 }
 
 struct AnalysisViewer: View {
-    @Environment(\.presentationMode) var presentationMode: Binding<PresentationMode>
+    @Environment(\.dismiss) var dismiss
     let scorecard = Scorecard.current.scorecard!
     @State var state = HandState()
     @State var board: BoardViewModel
@@ -209,7 +209,7 @@ struct AnalysisViewer: View {
                         yOffset = initialYOffset
                     }
                     Utility.executeAfter(delay: 0.1) {
-                        presentationMode.wrappedValue.dismiss()
+                        dismiss()
                     }
                 }
             }
@@ -218,6 +218,19 @@ struct AnalysisViewer: View {
             }
             .onSwipe() { direction in
                 nextTraveller(direction == .left ? 1 : -1)
+            }
+            .background {
+                if overlayAnalysis == nil && !editBidding {
+                    KeyInterceptor(ignoreKeys: Binding.constant(false)) { key in
+                        switch key.keyCode {
+                        case .keyboardEscape:
+                            dismiss()
+                        default:
+                            break
+                        }
+                    }
+                    .id(overlayAnalysis)
+                }
             }
         }
         .statusBar(hidden: true)
@@ -291,8 +304,8 @@ struct AnalysisViewer: View {
                 Group {
                     switch overlayAnalysis {
                     case .ai:
-                        AIAnalysisView(state: state, traveller: $selectedTraveller, playerName: $playerName, perspective: .personal) {
-                            Utility.executeAfter(delay: 1) {
+                        AIAnalysisView(overlayAnalysis: $overlayAnalysis, state: state, traveller: $selectedTraveller, playerName: $playerName, perspective: .personal) {
+                            Utility.executeAfter(delay: 0.1) {
                                 // Wait for dismiss animation to complete
                                 withAnimation(.easeInOut(duration: 0.5)) {
                                     overlayAnalysis = nil
@@ -306,8 +319,8 @@ struct AnalysisViewer: View {
                             playerName = selectedTraveller.ranking(seat: sitting)!.players[sitting]!
                         }
                     case .doubleDummy:
-                        DDAnalysisView(state: state, board: $board, myTraveller: $myTraveller, selectedTraveller: $selectedTraveller, sitting: $sitting) {
-                            Utility.executeAfter(delay: 1) {
+                        DDAnalysisView(overlayAnalysis: $overlayAnalysis, state: state, board: $board, myTraveller: $myTraveller, selectedTraveller: $selectedTraveller, sitting: $sitting) {
+                            Utility.executeAfter(delay: 0.1) {
                                 // Wait for dismiss animation to complete
                                 withAnimation(.easeInOut(duration: 0.5)) {
                                     overlayAnalysis = nil

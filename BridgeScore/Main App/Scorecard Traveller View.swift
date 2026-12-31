@@ -105,6 +105,30 @@ class ScorecardTravellerView: UIView, UITableViewDataSource, UITableViewDelegate
         }
     }
     
+    override var canBecomeFirstResponder: Bool { true }
+
+        override var keyCommands: [UIKeyCommand]? {
+            let escapeCommand = UIKeyCommand(
+                input: UIKeyCommand.inputEscape,
+                modifierFlags: [],
+                action: #selector(handleEscape)
+            )
+            escapeCommand.wantsPriorityOverSystemBehavior = true
+            return [escapeCommand]
+        }
+
+        override func didMoveToWindow() {
+            super.didMoveToWindow()
+            if window != nil {
+                becomeFirstResponder()
+            }
+        }
+
+        @objc private func handleEscape() {
+            // Trigger your existing cancel button action here
+            cancelPressed(closeButton)
+        }
+    
     // MARK: - Replace BBO names ========================================================================= -
     
     func replaceNames(values: [String]) {

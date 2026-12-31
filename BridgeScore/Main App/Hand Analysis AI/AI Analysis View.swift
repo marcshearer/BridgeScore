@@ -8,6 +8,7 @@
 import SwiftUI
 
 struct AIAnalysisView : View {
+    @Binding var overlayAnalysis: OverlayAnalysis?
     @State var state: HandState
     @Binding var traveller: TravellerViewModel
     @Binding var playerName: String
@@ -91,13 +92,16 @@ struct AIAnalysisView : View {
             Spacer()
         }
         .background {
-            KeyInterceptor(ignoreKeys: Binding.constant(false)) { key in
-                switch key.keyCode {
-                case .keyboardEscape:
-                    completion()
-                default:
-                    break
+            if overlayAnalysis == .ai {
+                KeyInterceptor(ignoreKeys: Binding.constant(false)) { key in
+                    switch key.keyCode {
+                    case .keyboardEscape:
+                        completion()
+                    default:
+                        break
+                    }
                 }
+                .id(overlayAnalysis)
             }
         }
         .task(id: traveller) {

@@ -38,6 +38,7 @@ public enum DDDivergeReason {
 }
 
 struct DDAnalysisView : View {
+    @Binding var overlayAnalysis: OverlayAnalysis?
     let state: HandState
     @Binding var board: BoardViewModel
     @Binding var myTraveller: TravellerViewModel
@@ -88,7 +89,7 @@ struct DDAnalysisView : View {
             state.ddRecalculate += 1
         }
         .background {
-            if state.ddState != .editing {
+            if overlayAnalysis == .doubleDummy && state.ddState != .editing {
                 KeyInterceptor(ignoreKeys: Binding.constant(false)) { key in
                     switch key.keyCode {
                     case .keyboardEscape:
@@ -97,6 +98,7 @@ struct DDAnalysisView : View {
                         break
                     }
                 }
+                .id(overlayAnalysis)
             }
         }
         .task(id: state.ddRecalculate) {
