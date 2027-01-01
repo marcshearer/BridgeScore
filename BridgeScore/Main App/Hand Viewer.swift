@@ -513,6 +513,11 @@ struct HandViewSuit: View {
     var background: PaletteColor = Palette.handCards
     var inDoubleDummy: Bool = false
     
+    private var cards: [Card]? {
+        // Need to do it this way because if I set if let cards = to the below then the view properly doesn't update when cards change. The wrong cards disappear from the hands
+        state.deal.hands[sitting.seatPlayer(player).offset(by: rotated)]?.xrefSuit[suit]?.cards
+    }
+    
     var body: some View {
         VStack {
             let playScore = inDoubleDummy ? state.playScore : nil
@@ -522,10 +527,10 @@ struct HandViewSuit: View {
                 if !inDoubleDummy || (state.trickNumber < 13 || (state.trickNumber == 13 && state.cardsPlayed < 4)) {
                     Text(suit.colorString).font(.title2).minimumScaleFactor(0.2).frame(minWidth: 24)
                     Spacer().frame(width: 1)
-                    if let cards = state.deal.hands[sitting.seatPlayer(player).offset(by: rotated)]?.xrefSuit[suit]?.cards {
+                    if let cards {
                         if cards.reduce(false, {$0 || visible($1)}) {
                             ForEach(0..<cards.count, id: \.self) { index in
-                                if visible(cards[index]) {
+                                if visible(state.deal.hands[sitting.seatPlayer(player).offset(by: rotated)]!.xrefSuit[suit]!.cards[index]) {
                                     let card = cards[index]
                                     let isOptimal = playScore?.isOptimal(card) ?? false
                                     let isInvalid = (playScore?.tricksByCard[card] ?? -1) < 0

@@ -93,7 +93,7 @@ import SwiftUI
                 }
                 
                 // Play if available
-                let tricks = HandState.constructTricks(playData: playData, declarer: traveller.declarer, trumps: traveller.contract.suit)
+                let tricks = state.getTricks(playData: playData, declarer: traveller.declarer, trumps: traveller.contract.suit)
                 if tricks.count > 0 {
                     payload.playData = []
                     for trick in tricks {

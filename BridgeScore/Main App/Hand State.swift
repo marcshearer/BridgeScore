@@ -110,11 +110,11 @@ import DDSKit
     func constructTricks(playData: String, declarer: Seat, trumps: Suit) {
         // Construct tricks from play data
         
-        tricks = HandState.constructTricks(playData: playData, declarer: declarer, trumps: trumps)
+        tricks = getTricks(playData: playData, declarer: declarer, trumps: trumps)
         setTricks()
     }
     
-    static func constructTricks(playData: String, declarer: Seat, trumps: Suit) -> [Trick] {
+    func getTricks(playData: String, declarer: Seat, trumps: Suit) -> [Trick] {
         // Construct tricks from play data
         
         let data = playData.removingPercentEncoding!.components(separatedBy: "|")
