@@ -514,7 +514,7 @@ struct HandViewSuit: View {
     var inDoubleDummy: Bool = false
     
     private var cards: [Card]? {
-        // Need to do it this way because if I set if let cards = to the below then the view properly doesn't update when cards change. The wrong cards disappear from the hands
+        // Need to do it this way because if I set if let cards = to the below then the view properly doesn't update when cards change
         state.deal.hands[sitting.seatPlayer(player).offset(by: rotated)]?.xrefSuit[suit]?.cards
     }
     
@@ -527,40 +527,41 @@ struct HandViewSuit: View {
                 if !inDoubleDummy || (state.trickNumber < 13 || (state.trickNumber == 13 && state.cardsPlayed < 4)) {
                     Text(suit.colorString).font(.title2).minimumScaleFactor(0.2).frame(minWidth: 24)
                     Spacer().frame(width: 1)
-                    if let cards {
-                        if cards.reduce(false, {$0 || visible($1)}) {
-                            ForEach(0..<cards.count, id: \.self) { index in
-                                if visible(state.deal.hands[sitting.seatPlayer(player).offset(by: rotated)]!.xrefSuit[suit]!.cards[index]) {
-                                    let card = cards[index]
-                                    let isOptimal = playScore?.isOptimal(card) ?? false
-                                    let isInvalid = (playScore?.tricksByCard[card] ?? -1) < 0
-                                    let isDivergent = (state.ddDiverged?.actualPlayed == card) && (state.totalCardsPlayed == state.divergedCardsPlayed)
-                                    let palette = (isOptimal ? ThemeBackgroundColorName.banner : (isDivergent ? .highlightTile : .clear))
-                                    let textType = (isInvalid ? ThemeTextType.faint : .normal)
-                                    Text(card.rankString)
-                                        .if(inDoubleDummy && playScore != nil) { view in
-                                            view
-                                                .frame(width: 30, height: 30)
-                                                .palette(palette, textType)
-                                                .cornerRadius(15)
-                                                .clipShape(RoundedRectangle(cornerRadius: 15, style: .continuous))
-                                                .overlay(
-                                                    RoundedRectangle(cornerRadius: 15, style: .continuous)
-                                                        .stroke(.black, lineWidth: card == state.ddSelected || (state.ddSelected == nil && card == state.nextCard) ? 3 : 0)
-                                                )
-                                        }
-                                        .font(.title2)
-                                        .minimumScaleFactor(0.2)
-                                        .id(playScore)
-                                        .id(state.ddChangeId)
-                                        .if(playScore != nil && !isOptimal) { view in
-                                            view.frame(width: 30)
-                                        }
-                                        .onTapGesture {
-                                            if (playScore?.tricksByCard[card] ?? -1) >= 0 {
-                                                state.ddSelected = card
+                    if cards != nil {
+                        if cards!.reduce(false, {$0 || visible($1)}) {
+                            ForEach(0..<cards!.count, id: \.self) { index in
+                                if visible(cards?[index]) {
+                                    if let card = cards?[index] {
+                                        let isOptimal = playScore?.isOptimal(card) ?? false
+                                        let isInvalid = (playScore?.tricksByCard[card] ?? -1) < 0
+                                        let isDivergent = (state.ddDiverged?.actualPlayed == card) && (state.totalCardsPlayed == state.divergedCardsPlayed)
+                                        let palette = (isOptimal ? ThemeBackgroundColorName.banner : (isDivergent ? .highlightTile : .clear))
+                                        let textType = (isInvalid ? ThemeTextType.faint : .normal)
+                                        Text(card.rankString)
+                                            .if(inDoubleDummy && playScore != nil) { view in
+                                                view
+                                                    .frame(width: 30, height: 30)
+                                                    .palette(palette, textType)
+                                                    .cornerRadius(15)
+                                                    .clipShape(RoundedRectangle(cornerRadius: 15, style: .continuous))
+                                                    .overlay(
+                                                        RoundedRectangle(cornerRadius: 15, style: .continuous)
+                                                            .stroke(.black, lineWidth: card == state.ddSelected || (state.ddSelected == nil && card == state.nextCard) ? 3 : 0)
+                                                    )
                                             }
-                                        }
+                                            .font(.title2)
+                                            .minimumScaleFactor(0.2)
+                                            .id(playScore)
+                                            .id(state.ddChangeId)
+                                            .if(playScore != nil && !isOptimal) { view in
+                                                view.frame(width: 30)
+                                            }
+                                            .onTapGesture {
+                                                if (playScore?.tricksByCard[card] ?? -1) >= 0 {
+                                                    state.ddSelected = card
+                                                }
+                                            }
+                                    }
                                 }
                             }
                         } else {
@@ -576,8 +577,8 @@ struct HandViewSuit: View {
         }
     }
     
-    func visible(_ card: Card) -> Bool {
-        if let sequence = card.data as? Int {
+    func visible(_ card: Card?) -> Bool {
+        if let sequence = card?.data as? Int {
             return sequence > state.totalCardsPlayed
         } else {
             return true

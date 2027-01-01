@@ -9,7 +9,7 @@
 import UIKit
 import DDSKit
 
-public class Card : CustomStringConvertible, CustomDebugStringConvertible, Hashable {
+@Observable public class Card : CustomStringConvertible, CustomDebugStringConvertible, Hashable {
        
     // A simple class to hold details about a card - i.e. its rank and suit and allow that to be manipulated
     
@@ -169,7 +169,7 @@ enum CardRank: Int, CaseIterable {
     }
 }
 
-class Hand : NSObject, NSCopying {
+@Observable class Hand : NSObject, NSCopying {
     
     public var cards: [Card]!
     public var handSuits: [HandSuit]!
@@ -343,7 +343,7 @@ class Hand : NSObject, NSCopying {
     }
 }
 
-class HandSuit: NSObject, NSCopying {
+@Observable class HandSuit: NSObject, NSCopying {
     
     public var cards: [Card]!
     
@@ -353,6 +353,7 @@ class HandSuit: NSObject, NSCopying {
     
     init(fromNumbers: [Int]) {
         cards = []
+        super.init()
         for number in fromNumbers {
             self.cards.append(Card(fromNumber: number))
         }
@@ -373,7 +374,7 @@ class HandSuit: NSObject, NSCopying {
     }
 }
 
-class Deal: NSObject, NSCopying {
+@Observable class Deal: NSObject, NSCopying {
     
     public var hands: [Seat:Hand]!
     
@@ -406,6 +407,7 @@ class Deal: NSObject, NSCopying {
     
     init(fromCards: [String]) {
         hands = [:]
+        super.init()
         if fromCards.count >= 16 {
             for hand in (0...3) {
                 var cards: [Card] = []
